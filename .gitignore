@@ -1,0 +1,102 @@
+﻿# ---------------------------------------------------------------------------
+# Dependencias, entornos y salidas de compilación
+# ---------------------------------------------------------------------------
+node_modules/
+.pnpm-store/
+.venv*/
+vendor/wheels/
+__pycache__/
+*.py[cod]
+build/
+dist/
+ui/dist/
+*.apk
+*.aab
+*.log
+
+# Android
+local.properties
+.gradle/
+.cxx/
+android/app/src/main/assets/web/
+android/app/src/piloto/assets/piloto/
+
+# ---------------------------------------------------------------------------
+# Secretos y datos locales (nunca al repositorio)
+# ---------------------------------------------------------------------------
+secrets/
+*.keystore
+*.jks
+*.pem
+*.dpapi
+*.aesgcm*
+.cloud-data*/
+*.sqlite*
+config.json
+.env*
+!ui/.env.demo
+
+# ---------------------------------------------------------------------------
+# Datos reales de la cuenta y material interno de desarrollo (no se publican)
+# ---------------------------------------------------------------------------
+research/datos-reales/
+research/referencia/
+research/tiktok-docs/
+research/CONTEXTO.md
+notas/
+PENDIENTES.md
+ui/fixtures/
+ui/capturas/
+hub/herramientas/
+spec/verificacion/
+spec/diseno_aprobado/
+spec/pruebas/
+spec/assets/lamina/
+spec/assets/muestra-visual.html
+spec/01_ux.md
+spec/02_visual.md
+spec/03_datos_api.md
+spec/04_plataformas.md
+spec/BUILD_SPEC.md
+spec/paquetes_trabajo.json
+
+# Pruebas, galerías y depuración que usan datos reales (no se publican)
+hub/pruebas/
+pruebas/
+*.test.ts
+*.test.tsx
+*.check.ts
+ui/src/bloques/galeria/
+ui/src/componentes/galeria/
+android/app/src/debug/
+android/pruebas_tls/
+
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Google infrastructure: local state, plans and operator values
+**/.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+.qa-infra/
+crash.log
+cloud/google/firebase-web-config.local.json
+.firebase/
+.qa-native-source*/
+.qa-native-source*.zip
+# Public platform configuration is downloaded for the selected Firebase project.
+client_flutter/android/app/google-services.json
+
+.vercel/
+ui/.vercel-publico/
+
+# Configuración privada de los proveedores y paquetes de entrega locales
+**/google-services.json
+**/*service-account*.json
+/transferencia/
+/release-native/

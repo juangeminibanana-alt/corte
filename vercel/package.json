@@ -1,0 +1,13 @@
+{
+  "name": "cutgc-vercel-runtime",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@vercel/oidc": "4.0.0",
+    "@vercel/sandbox": "4.1.0",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "skipMiddlewareRequestBody": true,
+  "installCommand": "npm --prefix ui ci && npm --prefix vercel ci --omit=dev --ignore-scripts",
+  "buildCommand": "npm --prefix ui run build && node ui/scripts/compilar_visor_publico.mjs && node scripts/preparar_vercel.mjs",
+  "daemons": {
+    "vigilar-estudio": {
+      "root": "vercel/vigilancia",
+      "entrypoint": "Dockerfile",
+      "instances": {
+        "iad1": 0
+      },
+      "resources": {
+        "requests": {
+          "memory": "1Gi"
+        }
+      }
+    }
+  }
+}

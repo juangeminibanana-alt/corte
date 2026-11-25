@@ -1,0 +1,10 @@
+.panel {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  padding: 28px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+@media (max-width: 599px) { .panel { padding: 20px; } }

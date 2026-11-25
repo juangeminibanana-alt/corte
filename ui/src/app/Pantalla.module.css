@@ -1,0 +1,11 @@
+/* Contenedor de pantalla. La región recibe el foco al navegar, pero no dibuja un anillo alrededor de toda la vista. */
+.pantalla {
+  min-width: 0;
+  outline: none;
+}
+
+.pantalla:focus,
+.pantalla:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

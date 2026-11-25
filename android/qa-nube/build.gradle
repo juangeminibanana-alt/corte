@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.creatorhub'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'app.creatorhub.qa'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName 'qa-aislada'
+        buildConfigField 'String', 'ORIGEN_SERVICIO', groovy.json.JsonOutput.toJson(rootProject.origenServicio)
+        buildConfigField 'String', 'ORIGEN_HISTORICO', groovy.json.JsonOutput.toJson(rootProject.origenHistorico)
+        buildConfigField 'boolean', 'CLOUD_ENABLED', 'true'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets {
+        main {
+            java.srcDirs = ['src/main/java', '../app/src/main/java']
+            java.includes = ['app/creatorhub/Nucleo.java', 'app/creatorhub/datos/**', 'app/creatorhub/red/**', 'app/creatorhub/qa/**',
+                    'app/creatorhub/web/ProxyHubQa.java', 'app/creatorhub/web/ProxyHub.java', 'app/creatorhub/web/ServidorAssets.java', 'app/creatorhub/web/VideoPublicoTikTok.java']
+        }
+    }
+}
+dependencies { }

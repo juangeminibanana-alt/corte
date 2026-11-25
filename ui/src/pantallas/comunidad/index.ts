@@ -1,0 +1,1 @@
+export { PantallaComunidad } from './PantallaComunidad';

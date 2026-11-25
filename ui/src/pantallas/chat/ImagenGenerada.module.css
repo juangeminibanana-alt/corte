@@ -1,0 +1,56 @@
+.marco {
+  position: relative;
+  display: grid;
+  max-width: 100%;
+  min-height: 64px;
+  margin-block: var(--cutgc-space-3);
+  border-radius: var(--cutgc-radius-panel);
+  background: var(--cutgc-surface);
+}
+.vista {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid var(--cutgc-line);
+  border-radius: inherit;
+  cursor: zoom-in;
+}
+.vista img, .original { display: block; width: 100%; height: 100%; object-fit: contain; }
+.icono {
+  position: absolute;
+  right: var(--cutgc-space-2);
+  bottom: var(--cutgc-space-2);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--cutgc-line);
+  border-radius: var(--cutgc-radius-control);
+  color: var(--cutgc-ink);
+  background: var(--cutgc-surface);
+}
+.estado {
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cutgc-space-1);
+  padding: var(--cutgc-space-2);
+  color: var(--cutgc-muted);
+  font-size: var(--cutgc-type-body);
+  text-align: center;
+}
+.estado button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--cutgc-action-ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.original { height: auto; max-height: 76dvh; }

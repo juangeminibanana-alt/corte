@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- El empaquetador comprueba estos permisos y los tres necesarios para Firebase Messaging. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Solo para leer el QR de emparejamiento con getUserMedia; se pide en el momento de usarla. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- El selector de cuenta lo muestra Google Play Services. CUTGC no autentica con huella ni usa reCAPTCHA telefónico. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <!-- abrirTikTok: saber si la app de TikTok está instalada (visibilidad de paquetes, API 30+). -->
+    <queries>
+        <package android:name="com.zhiliaoapp.musically" />
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/reglas_extraccion"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="true"
+        android:theme="@style/Tema.Corte"
+        android:enableOnBackInvokedCallback="true">
+        <meta-data android:name="app.creatorhub.signing" android:value="legacy-debug-certificate-compatible-update" />
+        <service android:name=".sales.CorteMessagingService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notificacion" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="corte_sales" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- QR leído con la cámara del sistema: creatorhub://pair?v=1&... (nunca empareja solo). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="creatorhub" android:host="pair" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ReproductorTikTokActivity" android:label="@string/reproductor_titulo" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity android:name=".DiagnosticActivity" android:label="@string/diagnostico" android:exported="true"
+            android:launchMode="singleTask" android:process=":diagnostico" android:taskAffinity="${applicationId}.diagnostico"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Recordatorios locales (AlarmManager) y reprogramación al encender el teléfono. -->
+        <receiver android:name=".sistema.Recordatorios$Alarma" android:exported="false" />
+        <receiver android:name=".sistema.ReceptorArranque" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Compartir imagen / CSV (C21): proveedor propio, solo lectura y con permisos por URI. -->
+        <provider
+            android:name=".sistema.ProveedorArchivos"
+            android:authorities="${applicationId}.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

@@ -1,0 +1,7 @@
+.ayuda, .detalles dt, p.aviso { color: var(--cutgc-muted); font-size: calc(14px * var(--fs-lin,1)); line-height: 1.45; }
+.detalles { margin: 24px 0; border-block: 1px solid var(--cutgc-line); }
+.detalles > div { display: grid; grid-template-columns: minmax(5em, 1fr) minmax(0, 2fr); gap: 12px; padding: 10px 0; }
+.detalles dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+.codigo { letter-spacing: .1em; }
+.acciones { display: grid; gap: 8px; margin-top: 24px; }
+.secundario { min-height: 48px; border: 1px solid var(--cutgc-input-border); border-radius: 5px; color: var(--cutgc-ink); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }

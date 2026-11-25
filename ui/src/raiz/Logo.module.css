@@ -1,0 +1,18 @@
+.logo {
+  flex: none;
+  display: block;
+  object-fit: contain;
+}
+.firma, .firmaAdaptable {
+  display: block;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.firmaAdaptable .sobreClaro { display: var(--firma-sobre-claro, block); }
+.firmaAdaptable .sobreOscuro { display: var(--firma-sobre-oscuro, none); }
+:global(html[data-theme="dark"]) .firmaAdaptable .sobreClaro { display: var(--firma-sobre-claro, none); }
+:global(html[data-theme="dark"]) .firmaAdaptable .sobreOscuro { display: var(--firma-sobre-oscuro, block); }
+@media (prefers-color-scheme: dark) {
+  :global(html[data-theme="system"]) .firmaAdaptable .sobreClaro { display: var(--firma-sobre-claro, none); }
+  :global(html[data-theme="system"]) .firmaAdaptable .sobreOscuro { display: var(--firma-sobre-oscuro, block); }
+}

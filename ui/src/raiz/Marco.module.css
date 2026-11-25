@@ -1,0 +1,203 @@
+/* Marco por plataforma (02 §5.1, §7.7–7.9). Solo tokens. La página desplaza la ventana (no un contenedor), para que
+   el encabezado pegajoso de cada pantalla funcione y el scroll se recuerde por ruta. */
+.marco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-canvas);
+}
+.lateral {
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+}
+.riel {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+
+.columna {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+.contenido {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5) var(--content-pad-x) var(--space-12);
+  outline: none;
+}
+.contenido:focus,
+.contenido:focus-visible {
+  box-shadow: none;
+}
+.inferior .contenido {
+  padding: 0 var(--content-pad-x) calc(var(--bottomnav-h) + var(--inset-bottom) + var(--space-8));
+}
+.ninguna .contenido,
+.contenido[data-completa] {
+  padding: 0;
+}
+
+.lienzo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+.contenido[data-completa] .lienzo {
+  max-width: none;
+}
+
+/* El historial desplaza sus mensajes dentro del mismo marco que las demás rutas. */
+.marco[data-chat] {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.marco[data-chat] .columna,
+.marco[data-chat] .contenido,
+.marco[data-chat] .lienzo { min-height: 0; }
+.marco[data-chat] .contenido { display: flex; padding-bottom: var(--space-4); }
+.marco[data-chat] .cabecera,
+.marco[data-chat] .superior,
+.marco[data-chat] .indicador,
+.marco[data-chat] .bannerWin { flex-shrink: 0; }
+.inferior[data-chat] .contenido {
+  padding-inline: max(var(--space-2), var(--inset-left)) max(var(--space-2), var(--inset-right));
+  padding-bottom: calc(var(--bottomnav-h) + var(--inset-bottom) + var(--space-2));
+}
+.inferior[data-chat][data-teclado] .contenido { padding-bottom: var(--space-2); }
+
+/* ---------------------------------------------------------------- arriba del contenido */
+.bannerWin {
+  margin-bottom: var(--space-4);
+}
+.superior {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+.franjaDemo {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-full);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-lh);
+  font-weight: var(--weight-semibold);
+}
+.franjaDemoPunto {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+.indicador {
+  padding-top: var(--space-3);
+}
+.indicador:empty {
+  display: none;
+}
+.segmentado {
+  padding: var(--space-1) 0 0;
+}
+.segmentadoControl {
+  width: 100%;
+}
+.arranque {
+  min-height: 60vh;
+}
+
+/* ---------------------------------------------------------------- «Ir al contenido» (02 §12.2) */
+.saltar {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-tooltip);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-inverse);
+  color: var(--bg-canvas);
+  font-size: var(--text-body-sm-size);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.saltar:focus,
+.saltar:focus-visible {
+  transform: none;
+}
+
+/* La cabecera secundaria comparte superficie con la página y conserva el destino padre. */
+.cabecera {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 56px; padding: 4px max(var(--content-pad-x), var(--inset-right)) 4px max(var(--content-pad-x), var(--inset-left));
+  background: var(--bg-canvas); color: var(--text-1); border-bottom: 1px solid var(--border-subtle);
+}
+.cabeceraConversacion { flex: 1; min-width: 0; }
+.buscar, .volverSeccion { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text-1); }
+.buscar { margin-left: auto; padding: 0 12px; gap: 10px; border-radius: var(--radius-full); }
+.buscar:hover, .volverSeccion:hover { background: var(--surface-hover); }
+.buscar kbd { color: var(--text-2); font: inherit; font-size: 11px; }
+.volverSeccion { text-decoration: none; font-size: var(--text-body-sm-size); font-weight: 650; }
+.marcaMovil { display: none; align-items: center; min-height: 44px; }
+.inferior .marcaMovil { display: inline-flex; }
+.inferior .cabecera, .android .cabecera { position: sticky; top: 0; z-index: var(--z-nav); }
+.android .cabecera { min-height: calc(56px + var(--inset-top)); padding-top: calc(4px + var(--inset-top)); }
+.seccionesCatalogo { display: flex; gap: 22px; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
+.seccionesCatalogo a { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 45px; color: var(--text-2); font-size: var(--text-body-size); text-decoration: none; }
+.seccionesCatalogo a[aria-current] { color: var(--text-1); font-weight: 700; }
+.seccionesCatalogo a[aria-current]::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; border-radius: 2px; background: currentColor; }
+.marco[data-feed] { height: 100dvh; min-height: 0; grid-template-rows: minmax(0,1fr); background: var(--chrome-bg); }
+.marco[data-feed] .columna, .marco[data-feed] .lienzo, .marco[data-feed] .contenido { min-height: 0; }
+.marco[data-feed] .contenido { display: flex; padding: 0; }
+.marco[data-feed] .lienzo { max-width: none; }
+.marco[data-feed] .lienzo > [data-pantalla] { flex: 1; min-height: 0; }
+.marco[data-feed] .superior { flex-shrink: 0; padding: 0; }
+.marco[data-feed] .bannerWin { margin: 0; }
+.android[data-feed] .contenido { padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left); }
+@media (max-width: 599px) {
+  .buscar { width: 44px; justify-content: center; padding: 0; }
+  .buscar span, .buscar kbd { display: none; }
+  .inferior .contenido { padding-top: 12px; }
+  .inferior[data-feed] .contenido, .inferior[data-chat] .contenido { padding-top: 0; }
+  .inferior[data-chat] .cabecera { gap: var(--space-1); padding-inline: max(var(--space-2), var(--inset-left)) max(var(--space-2), var(--inset-right)); }
+}
+
+/* La búsqueda ocupa el extremo disponible en escritorio y sigue siendo una acción táctil en teléfono. */
+.lateral .buscar, .riel .buscar {
+  width: clamp(13rem, 42%, 31rem); margin-left: auto; padding: 0 var(--space-4);
+  background: var(--surface-1); border: 1px solid var(--border-default); border-radius: var(--cutgc-radius-control);
+}
+.buscar kbd { margin-left: auto; }
+.seccionesCatalogo {
+  align-self: stretch;
+  margin: var(--space-2) 0;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--cutgc-line);
+}
+.seccionesCatalogo a { min-height: 44px; }
+.seccionesCatalogo a[aria-current] { color: var(--cutgc-action-ink); font-weight: 750; }
+.seccionesCatalogo a[aria-current]::after { border-radius: 0; }
+@media (forced-colors: active) {
+  .seccionesCatalogo a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.cuenta {
+  display: inline-grid; place-items: center; flex: 0 0 44px; min-height: 44px;
+  color: var(--text-1); border-radius: var(--radius-full); text-decoration: none;
+}
+.cuenta:hover, .cuenta[aria-current] { background: var(--surface-hover); color: var(--cutgc-action-ink); }
+.cuenta:focus-visible { outline: 2px solid var(--cutgc-focus); outline-offset: -2px; }

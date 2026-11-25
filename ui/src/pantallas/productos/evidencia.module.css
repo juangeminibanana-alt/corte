@@ -1,0 +1,11 @@
+.bloque { display: grid; min-width: 0; gap: var(--space-2); }
+.bloque p, .bloque h3 { margin: 0; }
+.bloque article { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-block-start: 1px solid var(--border-default); }
+.fotos { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fotos button { padding: 0; overflow: hidden; border: 1px solid var(--border-default); border-radius: 6px; cursor: zoom-in; }
+.fotos img { display: block; width: 104px; height: 88px; object-fit: contain; }
+.grande { display: block; max-width: 100%; max-height: 68vh; object-fit: contain; margin: auto; }
+.tabla { overflow-x: auto; }
+.tabla th, .tabla td { text-align: start; padding: 6px 10px; border-block-end: 1px solid var(--border-default); }
+.fuente { color: var(--text-2); font-size: .875rem; }
+.fuente button { text-decoration: underline; cursor: pointer; color: inherit; }

@@ -1,0 +1,62 @@
+.vista, .pila, .formulario, .campos {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.vista { width: 100%; max-width: 82rem; gap: var(--space-6); }
+.pila { align-content: start; }
+.pila > a { justify-self: start; }
+.pila h2 { font-size: var(--text-title2-size); margin: 0; }
+.pila p, .campos p { margin: 0; overflow-wrap: anywhere; }
+.cabecera { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.lista { padding: 0; margin: 0; list-style: none; }
+.lista:empty { display: none; }
+.lista li { border-bottom: 1px solid var(--border-default); overflow-wrap: anywhere; }
+.hilo, .mensaje { padding: var(--space-3) var(--space-2); display: grid; gap: var(--space-1); }
+.hilo {
+  min-height: 44px; width: 100%; text-align: start; border: 0;
+  background: transparent; color: var(--text-1); font: inherit; cursor: pointer; overflow-wrap: anywhere;
+}
+.hilo { grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: var(--space-3); border-inline-start: 3px solid transparent; }
+.hilo:hover, .hilo:focus-visible { background: var(--surface-2); }
+.hilo[aria-pressed="true"] { border-inline-start-color: var(--border-focus); background: var(--surface-selected); }
+.hilo:focus-visible, .orden select:focus-visible, .enlace:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.datos, .identidad > div { min-width: 0; display: grid; gap: var(--space-1); }
+.datos strong, .extracto { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.portada, .avatar { display: grid; place-items: center; flex: none; width: 3.4rem; aspect-ratio: 3 / 4; color: var(--text-3); background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden; }
+.portada img { width: 100%; height: 100%; object-fit: cover; }
+.avatar { width: 2.8rem; aspect-ratio: 1; border-radius: 50%; }
+.metadatos, .metaMensaje { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.metadatos:empty { display: none; }
+.metadatos small { display: inline-flex; align-items: center; gap: var(--space-1); }
+.extracto, .metadatos, .identidad small, .metaMensaje small { color: var(--text-2); }
+.actualizacion { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.paneles, .maestro, .detalle { display: grid; align-content: start; min-width: 0; gap: var(--space-3); }
+.paneles[hidden] { display: none; }
+.paneles[data-dividido] { grid-template-columns: minmax(15rem, 0.85fr) minmax(0, 1.4fr); align-items: start; column-gap: var(--space-5); }
+.paneles[data-dividido] .detalle { border-inline-start: 1px solid var(--border-default); padding-inline-start: var(--space-5); }
+.orden { display: inline-flex; justify-self: start; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--text-2); }
+.orden select { font: inherit; color: var(--text-1); background: var(--surface-1); border: 1px solid var(--border-control); border-radius: var(--radius-sm); min-height: 44px; padding: var(--space-2); }
+.identidad { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-block: 1px solid var(--border-default); }
+.identidad h2 { overflow-wrap: anywhere; }
+.detalle h3 { margin: 0; font-size: var(--text-body-size); }
+.metaMensaje { justify-content: space-between; }
+.chat { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.burbuja { width: fit-content; max-width: 90%; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.burbuja[data-propio] { justify-self: end; background: var(--surface-selected); }
+.burbuja p { white-space: pre-wrap; margin: var(--space-1) 0 0; }
+.mensaje p, .cita p { white-space: pre-wrap; }
+.enlace { border: 0; background: transparent; min-height: 44px; padding: var(--space-2) 0; cursor: pointer; color: var(--text-1); font: inherit; text-decoration: underline; justify-self: start; }
+.cita { margin: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-control); overflow-wrap: anywhere; }
+.formulario { padding-top: var(--space-3); }
+.campos { padding: 0; margin: 0; border: 0; }
+.campos label { display: grid; gap: var(--space-1); font-weight: var(--weight-semibold); min-width: 0; }
+.campos input, .campos select {
+  font: inherit; color: var(--text-1); background: var(--surface-1); min-height: 44px; width: 100%;
+  min-width: 0; border: 1px solid var(--border-control); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3);
+}
+.url { user-select: all; overflow-wrap: anywhere; }
+@media (max-width: 38rem) {
+  .vista { gap: var(--space-4); }
+  .hilo, .mensaje { padding-inline: var(--space-1); }
+}

@@ -1,0 +1,10 @@
+# Backend-only updates inherit the previously reviewed image by digest.
+# Small server releases retain the existing runtime and frontend.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.revision="${SOURCE_COMMIT}"
+COPY --chown=corte:corte cloud/*.py /app/cloud/
+COPY --chown=corte:corte cloud/google/bootstrap.py /app/cloud/google/bootstrap.py
+COPY --chown=corte:corte hub/creatorhub/estudio_ia.py hub/creatorhub/guiones_vertex.py hub/creatorhub/chat_ficha_publica.py hub/creatorhub/productos_publicos.py /app/hub/creatorhub/
+COPY --chown=corte:corte version.json /app/version.json

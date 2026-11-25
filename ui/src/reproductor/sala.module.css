@@ -1,0 +1,21 @@
+.sala { min-height: 100dvh; height: 100%; overflow: auto; background: var(--bg-canvas); color: var(--text-1); }
+.sala header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:var(--space-4) max(var(--space-5), calc((100vw - 64rem)/2)); border-bottom:1px solid var(--border-default); }
+.sala header a, .accion, .elegir { display:inline-flex; gap:.6rem; align-items:center; justify-content:center; min-height:44px; font-weight:650; text-underline-offset:.2em; }
+.sala header a { color:var(--text-link); }
+.cuerpo { max-width:64rem; margin:auto; padding:clamp(24px,5vw,72px) var(--space-5); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-6); align-items:start; }
+.cuerpo h1 { grid-column:1/-1; font-family:var(--cutgc-font-display); font-size:clamp(40px,7vw,76px); line-height:1; margin:0 0 var(--space-4); }
+.cuerpo section { display:grid; align-content:start; justify-items:start; gap:var(--space-3); padding-block:var(--space-5); border-top:2px solid var(--text-1); min-width:0; }
+.cuerpo h2,.cuerpo h3,.cuerpo p { margin:0; overflow-wrap:anywhere; }
+.cuerpo h2 { font-size:clamp(20px,2.4vw,28px); }
+.cuerpo h3 { font-size:1rem; }
+.cuerpo p { color:var(--text-2); line-height:1.5; }
+.cuerpo input[type=url] { box-sizing:border-box; width:100%; min-height:46px; padding:.6rem .75rem; border:1px solid var(--border-default); color:var(--text-1); background:var(--surface-1); border-radius:var(--cutgc-radius-control); font:inherit; }
+.accion,.elegir { padding:0 var(--space-4); border-radius:var(--cutgc-radius-control); background:var(--text-1); color:var(--bg-canvas); cursor:pointer; text-decoration:none; }
+.accion:disabled { border:0; opacity:.55; font:inherit; font-weight:650; cursor:default; }
+.elegir { position:relative; overflow:hidden; }
+.elegir input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.elegir:focus-within, .sala a:focus-visible, .sala input:focus-visible { outline:3px solid var(--cutgc-focus); outline-offset:2px; }
+.video { width:100%; }
+.video video { display:block; width:100%; max-height:65dvh; background:var(--cutgc-video-canvas); }
+.video video[hidden] { display:none; }
+@media (max-width:700px) { .cuerpo { grid-template-columns:minmax(0,1fr); gap:var(--space-4); } }

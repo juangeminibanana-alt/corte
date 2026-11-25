@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sistema de diseño de CUTGC. Principios, tokens, componentes y recursos de marca.">
+  <title>Sistema de diseño · CUTGC</title>
+  <link rel="icon" href="assets/icono-cutgc.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="guide.js" defer></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.98 13.35A9 9 0 0 1 10.65 3.02a9 9 0 1 0 10.33 10.33Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4a4 4 0 0 0 8 0l5 3-2 5-3-1v9H8v-9l-3 1-2-5 5-3Z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 21v-7h6v7"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-3m5 3V9m5 7V5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z"/></symbol>
+  </svg>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="toolbar">
+    <button type="button" class="icon-button menu-button" aria-label="Abrir navegación" aria-expanded="false" aria-controls="indice" id="abrir-indice">
+      <svg class="icon"><use href="#i-menu"/></svg>
+    </button>
+    <a class="mobile-brand" href="#inicio" aria-label="CUTGC, inicio de la guía">
+      <img class="marca-en-claro" src="assets/logotipo-cutgc-claro.svg" alt="" width="108" height="20">
+      <img class="marca-en-oscuro" src="assets/logotipo-cutgc.svg" alt="" width="108" height="20">
+    </a>
+    <div class="toolbar-actions">
+      <button type="button" class="theme-button" id="tema" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span>Tema oscuro</span>
+      </button>
+      <a class="button button-outline toolbar-download" href="#recursos"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Recursos</a>
+    </div>
+  </header>
+  <aside class="sidebar" id="indice">
+    <a class="sidebar-brand" href="#inicio" aria-label="CUTGC, inicio de la guía">
+      <img src="assets/logotipo-cutgc.svg" alt="" width="133" height="24">
+    </a>
+    <nav aria-label="Contenido de la guía">
+      <p>Guía visual</p>
+      <a href="#inicio" aria-current="location">Descripción y principios</a>
+      <a href="#color">Color y accesibilidad</a>
+      <a href="#tipografia">Tipografía</a>
+      <a href="#espaciado">Espaciado</a>
+      <a href="#radios">Radios y sombras</a>
+      <p>Biblioteca</p>
+      <a href="#componentes">Componentes e interacciones</a>
+      <a href="#pantallas">CUTGC en uso</a>
+      <a href="#movimiento">Movimiento</a>
+      <a href="#marca">Logo y marca</a>
+      <a href="#recursos">Recursos descargables</a>
+    </nav>
+  </aside>
+  <main id="contenido" tabindex="-1">
+    <section class="guide-section intro" id="inicio" aria-labelledby="titulo">
+      <div class="intro-layout">
+        <div>
+          <h1 id="titulo">Sistema de diseño</h1>
+          <p class="lead">La referencia para diseñar CUTGC en web, Android y Windows. Reúne las reglas visuales y los componentes con los que se organizan prendas, publicaciones y ventas.</p>
+          <a class="button button-primary" href="#pantallas">Ver la aplicación en uso <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <figure class="intro-mark">
+          <img src="assets/logotipo-cutgc.svg" alt="CUTGC" width="180" height="33">
+        </figure>
+      </div>
+      <h2 class="principles-title">Principios</h2>
+      <dl class="principles">
+        <div><dt>Empieza por la acción</dt><dd>Hoy reúne las prioridades. Prendas permite gestionar cada muestra. Dinero separa resultados, pedidos y videos.</dd></div>
+        <div><dt>Conserva el contexto</dt><dd>Identifica variante, tienda y etapa antes de abrir un plan. Presenta el avance y el mensaje donde corresponde.</dd></div>
+        <div><dt>Da señales claras</dt><dd>Nombra los estados con texto, muestra el foco y confirma los cambios. Respeta el tamaño de letra y el movimiento reducido.</dd></div>
+      </dl>
+    </section>
+
+    <section class="guide-section" id="color" aria-labelledby="titulo-color">
+      <h2 id="titulo-color">Color y accesibilidad</h2>
+      <p class="section-intro">El coral y el cian identifican la marca. Usa los colores funcionales para acciones, estados y texto según el contraste de la superficie.</p>
+      <div class="color-group">
+        <h3>Marca y acciones</h3>
+        <div class="swatches" id="colores-marca"></div>
+      </div>
+      <div class="color-group">
+        <h3>Interfaz y estados</h3>
+        <p class="small muted">La paleta se actualiza al cambiar el tema. Selecciona un color para copiar su código.</p>
+        <div class="swatches" id="colores-interfaz"></div>
+      </div>
+      <div class="demo-box contrast-demo">
+        <div>
+          <h3>Comprueba el contraste</h3>
+          <label for="par-contraste">Combinación</label>
+          <select id="par-contraste">
+            <option value="ink|canvas">Texto principal sobre lienzo</option>
+            <option value="muted|surface">Texto secundario sobre panel</option>
+            <option value="on-action|action">Blanco sobre coral de acción</option>
+            <option value="on-action|brand-coral">Blanco sobre coral de marca</option>
+            <option value="brand-cyan|chrome">Cian de marca sobre cromo</option>
+            <option value="focus|surface">Foco sobre panel</option>
+          </select>
+          <output class="contrast-result" id="resultado-contraste" for="par-contraste" aria-live="polite"></output>
+        </div>
+        <div class="contrast-preview" id="muestra-contraste">
+          <strong>Hoy</strong>
+          <span>Organiza tus próximas publicaciones</span>
+        </div>
+      </div>
+      <p class="note-line">WCAG AA exige al menos 4.5:1 para texto normal y 3:1 para texto grande y elementos visuales de controles. Acompaña los estados con etiquetas visibles. <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2</a></p>
+    </section>
+
+    <section class="guide-section" id="tipografia" aria-labelledby="titulo-tipos">
+      <h2 id="titulo-tipos">Tipografía</h2>
+      <p class="section-intro">Barlow Condensed Bold identifica títulos y ganancias. Mona Sans da espacio a nombres, variantes y controles. Ambas fuentes están incluidas en la aplicación.</p>
+      <div class="type-layout">
+        <div class="type-sample">
+          <p class="type-display" aria-hidden="true">Hoy</p>
+          <p class="type-alphabet">Aa Bb Cc Dd Ee Ff Gg Ññ<br>0123456789 · $ % ? ¡</p>
+        </div>
+        <dl class="type-scale">
+          <div><dt class="sample-h1">Título de página</dt><dd>48 px · Barlow Condensed</dd></div>
+          <div><dt class="sample-h2">Título de sección</dt><dd>28 px · Barlow Condensed</dd></div>
+          <div><dt class="sample-title">Título de panel</dt><dd>18 px · 700</dd></div>
+          <div><dt class="sample-label">Etiqueta de control</dt><dd>14 px · 600</dd></div>
+          <div><dt class="sample-body">Texto de lectura</dt><dd>15 px · 400</dd></div>
+          <div><dt class="sample-caption">Metadato</dt><dd>12 px · 400</dd></div>
+        </dl>
+      </div>
+      <p class="note-line">Usa interlineado de 1.5 en lectura y deja envolver títulos y etiquetas. Alinea importes a la derecha y conserva cifras tabulares para compararlos.</p>
+    </section>
+
+    <section class="guide-section" id="espaciado" aria-labelledby="titulo-espacio">
+      <h2 id="titulo-espacio">Espaciado</h2>
+      <p class="section-intro">La escala parte de 4 px. Aplica valores pequeños dentro de un control y separaciones mayores entre grupos o secciones.</p>
+      <div class="spacing-layout">
+        <dl class="space-scale">
+          <div><dt>4</dt><dd><i class="space-1"></i><span>Icono y estado</span></dd></div>
+          <div><dt>8</dt><dd><i class="space-2"></i><span>Icono y etiqueta</span></dd></div>
+          <div><dt>12</dt><dd><i class="space-3"></i><span>Controles del mismo grupo</span></dd></div>
+          <div><dt>16</dt><dd><i class="space-4"></i><span>Contenido de un panel</span></dd></div>
+          <div><dt>24</dt><dd><i class="space-6"></i><span>Grupos relacionados y margen de escritorio</span></dd></div>
+          <div><dt>32</dt><dd><i class="space-8"></i><span>Bloques de una vista</span></dd></div>
+          <div><dt>48</dt><dd><i class="space-12"></i><span>Secciones amplias</span></dd></div>
+          <div><dt>64</dt><dd><i class="space-16"></i><span>Separación mayor de composición</span></dd></div>
+        </dl>
+        <div class="spacing-example">
+          <div>
+            <span>Margen · 24</span>
+            <strong>Avance de la muestra</strong>
+            <span>Entre datos · 8</span>
+            <span>Entre grupos · 16</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide-section" id="radios" aria-labelledby="titulo-radios">
+      <h2 id="titulo-radios">Radios y sombras</h2>
+      <p class="section-intro">Usa borde de 1 px para separar contenido. Reserva la elevación para superficies que se superponen al flujo, como un diálogo.</p>
+      <div class="shape-grid">
+        <div><div class="shape shape-control"></div><strong>Control</strong><span>Radio 10 px</span></div>
+        <div><div class="shape shape-panel"></div><strong>Panel</strong><span>Radio 16 px</span></div>
+        <div><div class="shape shape-dialog"></div><strong>Diálogo</strong><span>Radio 20 px · sombra de superposición</span></div>
+      </div>
+    </section>
+
+    <section class="guide-section" id="componentes" aria-labelledby="titulo-componentes">
+      <h2 id="titulo-componentes">Componentes e interacciones</h2>
+      <p class="section-intro">Los ejemplos de esta sección son interactivos y usan datos de muestra. Sus cambios se quedan en la página.</p>
+      <article class="component">
+        <h3>Navegación de CUTGC</h3>
+        <p>Los cinco destinos mantienen el mismo orden en la barra del teléfono y en el lateral de escritorio. El coral señala el destino activo. En escritorio la barra también ofrece acceso directo a la agenda y los pedidos.</p>
+        <div class="demo-box demo-nav"><div class="demo-tabs" role="tablist" aria-label="Destinos de CUTGC">
+        <button type="button" role="tab" id="tab-inicio" aria-controls="panel-inicio" aria-selected="true">Inicio</button>
+        <button type="button" role="tab" id="tab-catalogo" aria-controls="panel-catalogo" aria-selected="false" tabindex="-1">Catálogo</button>
+        <button type="button" role="tab" id="tab-crear" aria-controls="panel-crear" aria-selected="false" tabindex="-1">Crear</button>
+        <button type="button" role="tab" id="tab-bandeja" aria-controls="panel-bandeja" aria-selected="false" tabindex="-1">Bandeja</button>
+        <button type="button" role="tab" id="tab-perfil" aria-controls="panel-perfil" aria-selected="false" tabindex="-1">Perfil</button>
+        </div>
+        <div class="demo-tabpanel" id="panel-inicio" role="tabpanel" aria-labelledby="tab-inicio" tabindex="0"><strong>Videos de la cuenta</strong><p>Desliza para avanzar y toca una prenda para abrir su ficha sobre el video.</p></div>
+        <div class="demo-tabpanel" id="panel-catalogo" role="tabpanel" aria-labelledby="tab-catalogo" tabindex="0" hidden><strong>Prendas, muestras y tiendas</strong><p>Explora el catálogo y consulta los detalles de cada colaboración.</p></div>
+        <div class="demo-tabpanel" id="panel-crear" role="tabpanel" aria-labelledby="tab-crear" tabindex="0" hidden><strong>Publicación y producción</strong><p>Abre el publicador, prepara una sesión o encuentra ideas para grabar.</p></div>
+        <div class="demo-tabpanel" id="panel-bandeja" role="tabpanel" aria-labelledby="tab-bandeja" tabindex="0" hidden><strong>Conversaciones y recordatorios</strong><p>Consulta la comunidad, los avisos para tiendas y las próximas tareas.</p></div>
+        <div class="demo-tabpanel" id="panel-perfil" role="tabpanel" aria-labelledby="tab-perfil" tabindex="0" hidden><strong>Tu cuenta y actividad</strong><p>Revisa tus videos, ventas, pedidos y conexiones.</p></div>
+        </div>
+      </article>
+      <article class="component">
+        <h3>Botones, estados y avisos</h3>
+        <p>Usa una acción principal por grupo. Mantén nombre visible, foco de teclado y áreas táctiles de al menos 44 px. Explica el motivo si una acción importante queda inactiva.</p>
+        <div class="demo-box demo-actions">
+          <div class="control-row">
+            <button type="button" class="button button-primary open-editor"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Planear video</button>
+            <button type="button" class="button button-outline" id="alternar-detalle" aria-controls="detalle-ejemplo" aria-expanded="false">Ver detalle</button>
+            <button type="button" class="button button-outline" disabled>Sincronizar</button>
+          </div>
+          <p class="inline-message" id="detalle-ejemplo" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Muestra de ejemplo · Azul / M · Por planear</p>
+          <ul class="status-list" aria-label="Estados de ejemplo">
+            <li class="status-tag status-neutral"><span></span> Por planear</li>
+            <li class="status-tag status-warning"><span></span> Por vencer</li>
+            <li class="status-tag status-success"><span></span> Publicada</li>
+            <li class="status-tag status-danger"><span></span> No se puede publicar</li>
+          </ul>
+        </div>
+      </article>
+      <article class="component">
+        <h3>Fila de pedido</h3>
+        <p>La foto identifica la prenda. El importe lleva su propio rótulo para distinguir una previsión de una comisión liquidada. Abre la fila para consultar la referencia completa.</p>
+        <details class="order-demo">
+          <summary>
+            <img src="assets/ejemplo-camisa.webp" width="62" height="76" alt="">
+            <span class="order-name"><strong>Camisa de lino</strong><small>Pedido 5764…8421 · 20 nov</small></span>
+            <span class="order-amount"><small>Comisión liquidada</small><strong>$214.50</strong></span>
+            <span class="order-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <p>Pedido de ejemplo <code>5764000000008421</code> · Liquidado · MXN</p>
+        </details>
+      </article>
+      <article class="component">
+        <h3>Ficha de muestra y diálogo</h3>
+        <p>Conserva la variante y la etapa en la fila. El editor permite elegir un avance, valida la fecha cuando corresponde y confirma el cambio en la ficha.</p>
+        <div class="demo-box sample-card">
+          <div class="sample-icon"><svg class="icon" aria-hidden="true"><use href="#i-shirt"/></svg></div>
+          <div>
+            <p class="small muted">Datos de ejemplo</p>
+            <strong>Suéter de algodón</strong>
+            <p>Azul / M</p>
+            <span class="status-tag status-neutral" id="estado-demo"><span></span> <span class="status-label">Por planear</span></span>
+            <p id="fecha-demo" class="small muted" hidden></p>
+          </div>
+          <button type="button" class="button button-outline open-editor" id="accion-demo">Planear video</button>
+        </div>
+      </article>
+      <article class="component">
+        <h3>Alertas y vistas vacías</h3>
+        <div class="feedback-grid">
+          <div class="demo-box">
+            <p class="inline-message"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Sin conexión. Mostramos la información guardada en este dispositivo.</p>
+          </div>
+          <div class="demo-box empty-preview">
+            <svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>
+            <strong>Aún no hay videos vinculados</strong>
+            <p>Los videos del producto aparecerán aquí cuando se vinculen.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="guide-section" id="pantallas" aria-labelledby="titulo-pantallas">
+      <h2 id="titulo-pantallas">CUTGC en uso</h2>
+      <p class="section-intro">Así aparecen las prioridades, las prendas y los resultados en la aplicación. Las capturas usan datos de ejemplo. Selecciona una para verla a tamaño completo.</p>
+      <div class="screen-gallery">
+        <figure class="screen-phone">
+          <a href="assets/estudio-acceso-android.webp" aria-label="Ampliar acceso móvil"><img src="assets/estudio-acceso-android.webp" width="390" height="844" alt="Fotografía de un taller con cámara y prenda. Debajo aparece el inicio de sesión del estudio." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Acceso al estudio</strong><span>La marca aparece sobre la fotografía. El título, el botón de Google y los mensajes de autorización se presentan en el panel de lectura.</span></figcaption>
+        </figure>
+        <figure class="screen-wide">
+          <a href="assets/estudio-hoy-escritorio.webp" aria-label="Ampliar Hoy en escritorio"><img src="assets/estudio-hoy-escritorio.webp" width="1280" height="800" alt="Hoy muestra la portada y el título de una publicación junto a las ventas y la agenda." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Hoy en escritorio</strong><span>«Ver original en TikTok» abre el video oficial. Las ventas, los pedidos y la agenda están en la segunda columna.</span></figcaption>
+        </figure>
+        <figure class="screen-phone">
+          <a href="assets/estudio-hoy-movil.webp" aria-label="Ampliar Hoy en el teléfono"><img src="assets/estudio-hoy-movil.webp" width="390" height="844" alt="Publicación de ensayo con portada rotulada y acciones para ver el original en TikTok o abrir el visor de CUTGC." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Hoy en el teléfono</strong><span>Las publicaciones se pueden desplegar por título. El acceso por enlace o archivo también funciona con la biblioteca vacía.</span></figcaption>
+        </figure>
+        <figure class="screen-wide">
+          <a href="assets/pantalla-hoy.webp" aria-label="Ampliar captura de Hoy"><img src="assets/pantalla-hoy.webp" width="1536" height="930" alt="Inicio del estudio con una franja negra de ganancias y una camisa en la mesa de trabajo." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Hoy</strong><span>La comisión del período, la próxima prenda y los últimos pedidos en escritorio.</span></figcaption>
+        </figure>
+        <figure class="screen-phone">
+          <a href="assets/pantalla-pedidos.webp" aria-label="Ampliar captura de Pedidos"><img src="assets/pantalla-pedidos.webp" width="390" height="884" alt="Lista de pedidos con fotos, referencias cortas e importes liquidados y estimados." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Pedidos</strong><span>Foto, artículo, estado y comisión en el teléfono.</span></figcaption>
+        </figure>
+        <figure class="screen-wide">
+          <a href="assets/pantalla-prendas.webp" aria-label="Ampliar captura de Prendas"><img src="assets/pantalla-prendas.webp" width="1536" height="930" alt="Catálogo en escritorio con fotografías de las prendas y controles para planear su publicación." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Prendas</strong><span>El catálogo reúne fotos, fechas y acciones de cada prenda.</span></figcaption>
+        </figure>
+        <figure class="screen-phone">
+          <a href="assets/pantalla-prenda.webp" aria-label="Ampliar captura de Ficha de prenda"><img src="assets/pantalla-prenda.webp" width="390" height="884" alt="Ficha de una camisa de lino en el teléfono, con fotografía y acción para planear." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Ficha de prenda</strong><span>La camisa y las acciones de planificación en móvil.</span></figcaption>
+        </figure>
+        <figure class="screen-wide">
+          <a href="assets/pantalla-dinero.webp" aria-label="Ampliar captura de Dinero"><img src="assets/pantalla-dinero.webp" width="1536" height="930" alt="Resumen de Dinero con filtros de fechas e importes." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Dinero</strong><span>Ventas, comisiones y pedidos del período elegido.</span></figcaption>
+        </figure>
+        <figure class="screen-phone">
+          <a href="assets/pantalla-movil.webp" aria-label="Ampliar captura de Agenda"><img src="assets/pantalla-movil.webp" width="390" height="884" alt="Agenda semanal en móvil con una chaqueta para el viernes y un bolso para el sábado." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Agenda</strong><span>Planes de publicación en el teléfono.</span></figcaption>
+        </figure>
+        <figure class="screen-wide">
+          <a href="assets/cliente-dinero.webp" aria-label="Ampliar Dinero en el cliente Flutter"><img src="assets/cliente-dinero.webp" width="1536" height="1024" alt="Dinero en el cliente Flutter con el total del período, su desglose y la actividad de ventas." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Dinero en el cliente Flutter</strong><span>Composición de escritorio usada en Windows.</span></figcaption>
+        </figure>
+        <figure class="screen-phone">
+          <a href="assets/cliente-pedidos.webp" aria-label="Ampliar Pedidos en el cliente Flutter"><img src="assets/cliente-pedidos.webp" width="390" height="844" alt="Pedidos en el cliente Flutter con la foto de cada artículo y su comisión." loading="lazy" decoding="async"></a>
+          <figcaption><strong>Pedidos en el cliente Flutter</strong><span>Composición de teléfono usada en Android.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="guide-section" id="movimiento" aria-labelledby="titulo-movimiento">
+      <h2 id="titulo-movimiento">Movimiento</h2>
+      <p class="section-intro">La animación confirma una selección o ayuda a seguir un cambio de vista. El estado final conserva toda la información con movimiento reducido.</p>
+      <figure class="entrada-video">
+        <video controls playsinline preload="none" poster="assets/portada-entrada.webp" width="1152" height="720" aria-label="Grabación de la entrada a CUTGC"><source src="assets/entrada-cutgc.mp4" type="video/mp4"></video>
+        <figcaption>Al abrir CUTGC, las dos diagonales encajan, aparece la firma y se descubre la vista Hoy. Grabación con datos de ejemplo, sin audio.</figcaption>
+      </figure>
+      <div class="motion-grid">
+        <div><h3>Selección</h3><p>160 ms · cambio de estado del control.</p><button type="button" class="button button-outline play-motion" data-motion="control"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Probar selección</button></div>
+        <div><h3>Entrada de vista</h3><p>220 ms · desplazamiento de hasta 6 px.</p><button type="button" class="button button-outline play-motion" data-motion="view"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Probar entrada</button></div>
+        <div><h3>Entrada al estudio</h3><p>1.1 s · Las diagonales dan paso al contenido al abrir el estudio. Los controles siguen disponibles.</p><button type="button" class="button button-outline play-motion" data-motion="intro"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Probar marca</button></div>
+      </div>
+      <div class="motion-stage" id="escena-movimiento">
+        <img src="assets/signo-cutgc.svg" width="40" height="40" alt="">
+        <span id="etiqueta-movimiento">Selecciona una transición</span>
+        <span class="motion-cover" aria-hidden="true"><img id="firma-animada" width="240" height="44" alt=""></span>
+      </div>
+      <p class="note-line">Curva de salida <code>cubic-bezier(.2, .7, .1, 1)</code>. Si el sistema solicita reducir movimiento, muestra el estado final de inmediato.</p>
+    </section>
+
+    <section class="guide-section" id="marca" aria-labelledby="titulo-marca">
+      <h2 id="titulo-marca">Logo y marca</h2>
+      <p class="section-intro">Dos paralelogramos de bordes rectos en coral y cian forman el signo. Usa la marca completa en cabeceras y pantallas de acceso. Reserva el signo para espacios compactos y el icono de aplicación.</p>
+      <div class="marks-grid">
+        <figure><div class="mark-board lockup"><img src="assets/logotipo-cutgc.svg" alt="Logotipo de CUTGC con letras blancas" width="180" height="33"></div><figcaption>Marca completa sobre cromo</figcaption></figure>
+        <figure><div class="mark-board lockup lockup-mono"><img src="assets/logotipo-cutgc-claro.svg" alt="Logotipo de CUTGC con letras oscuras" width="180" height="33"></div><figcaption>Marca completa sobre claro</figcaption></figure>
+        <figure><div class="mark-board lockup lockup-mono"><img src="assets/logotipo-cutgc-mono.svg" alt="Logotipo monocromático de CUTGC" width="180" height="33"></div><figcaption>Marca a una tinta</figcaption></figure>
+        <figure><div class="mark-board mark-on-color"><img src="assets/icono-cutgc.svg" alt="Icono de CUTGC" width="68" height="68"></div><figcaption>Icono de aplicación</figcaption></figure>
+      </div>
+      <ul class="brand-rules">
+        <li>Conserva proporciones, inclinación, orden y los dos colores de marca.</li>
+        <li>Usa las letras trazadas en el SVG del logotipo.</li>
+        <li>Deja aire alrededor del signo. Sobre una foto, usa una superficie antracita que preserve su lectura.</li>
+        <li>Cuando el signo actúe como enlace por sí solo, usa el nombre accesible «CUTGC».</li>
+      </ul>
+      <figure class="brand-sheet">
+        <a href="assets/identidad-cutgc.png" target="_blank" rel="noopener" aria-label="Abrir la lámina de identidad a tamaño completo en una pestaña nueva">
+          <img src="assets/identidad-cutgc.png" width="1720" height="1100" loading="lazy" alt="Marca CUTGC sobre cromo, sobre fondo claro y a una tinta, con su paleta.">
+        </a>
+        <figcaption><span>Lámina de identidad</span><a href="assets/identidad-cutgc.png" target="_blank" rel="noopener">Abrir a tamaño completo</a></figcaption>
+      </figure>
+    </section>
+
+    <section class="guide-section" id="recursos" aria-labelledby="titulo-recursos">
+      <h2 id="titulo-recursos">Recursos descargables</h2>
+      <p class="section-intro">Archivos para reutilizar la marca y aplicar las reglas de la interfaz.</p>
+      <ul class="downloads">
+        <li><a href="assets/identidad-cutgc.png" download><span><strong>Lámina de identidad</strong><small>Aplicaciones sobre claro, cromo y a una tinta</small></span><span class="format">PNG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/signo-cutgc.svg" download><span><strong>Signo de CUTGC</strong><small>Vector transparente</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/logotipo-cutgc.svg" download><span><strong>Logotipo sobre cromo</strong><small>Signo bicolor y letras blancas</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/logotipo-cutgc-claro.svg" download><span><strong>Logotipo sobre claro</strong><small>Signo bicolor y letras oscuras</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/logotipo-cutgc-mono.svg" download><span><strong>Logotipo a una tinta oscura</strong><small>Para superficies claras e impresión a una tinta</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/logotipo-cutgc-mono-blanco.svg" download><span><strong>Logotipo a una tinta blanca</strong><small>Para aplicaciones a una tinta sobre oscuro</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/letras-cutgc.svg" download><span><strong>Letras trazadas de CUTGC</strong><small>Maestro de las cinco letras de la marca</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/signo-cutgc-mono.svg" download><span><strong>Signo monocromático</strong><small>Vector transparente a una tinta</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/icono-cutgc.svg" download><span><strong>Icono de aplicación</strong><small>Original vectorial con fondo</small></span><span class="format">SVG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/icono-cutgc-512.png" download><span><strong>Icono de aplicación de 512 px</strong><small>Exportación para pantallas y materiales</small></span><span class="format">PNG</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="tokens.css" download><span><strong>Tokens de diseño</strong><small>Color, escala, radios, elevación y movimiento</small></span><span class="format">CSS</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="tokens.json" download><span><strong>Fuente de los tokens</strong><small>Entrada común de las exportaciones CSS y Dart</small></span><span class="format">JSON</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="reglas.md" download><span><strong>Reglas de implementación</strong><small>Referencia para mantener la interfaz</small></span><span class="format">MD</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/BarlowCondensed-Bold.ttf" download><span><strong>Barlow Condensed Bold</strong><small>Titulares y cifras principales</small></span><span class="format">TTF</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/OFL-BarlowCondensed.txt" download><span><strong>Licencia de Barlow Condensed</strong><small>SIL Open Font License</small></span><span class="format">TXT</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/CUTGCWebSans.ttf" download><span><strong>CUTGCWebSans</strong><small>Fuente local para la interfaz</small></span><span class="format">TTF</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/OFL-CUTGCWebSans.txt" download><span><strong>Licencia de la fuente</strong><small>SIL Open Font License</small></span><span class="format">TXT</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+        <li><a href="assets/LICENSE-Lucide.txt" download><span><strong>Licencia de iconos</strong><small>Detalles de atribución de Lucide</small></span><span class="format">TXT</span><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+      </ul>
+    </section>
+    <footer class="footer"><span>CUTGC · Sistema de diseño</span><a href="#inicio">Volver al inicio</a></footer>
+  </main>
+
+  <dialog id="editor-muestra" aria-labelledby="titulo-editor">
+    <form id="formulario-muestra">
+      <header class="dialog-header">
+        <div><h2 id="titulo-editor">Planear video</h2><p>Suéter de algodón · Azul / M</p></div>
+        <button type="button" class="icon-button" id="cerrar-editor" aria-label="Cerrar diálogo"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="field"><label for="etapa-muestra">Tu avance</label>
+        <select id="etapa-muestra">
+          <option>Por planear</option>
+          <option>Planeada</option>
+          <option>Video listo</option>
+        </select>
+      </div>
+      <div class="field" id="campo-fecha" hidden>
+        <label for="fecha-muestra">¿Qué día harás el video?</label>
+        <input type="date" id="fecha-muestra" aria-describedby="error-fecha">
+        <p id="error-fecha" class="field-error" hidden>Elige la fecha del video.</p>
+      </div>
+      <footer class="dialog-actions"><button type="button" class="button button-outline" id="cancelar-editor">Cancelar</button><button type="submit" class="button button-primary">Guardar</button></footer>
+    </form>
+  </dialog>
+  <p class="toast" id="avisos-guia" role="status" hidden></p>
+</body>
+</html>

@@ -1,0 +1,128 @@
+/* Adaptación de los componentes React a los tokens de CUTGC. */
+:root {
+  --font-sans: var(--cutgc-font-ui);
+  --space-1: var(--cutgc-space-1);
+  --space-2: var(--cutgc-space-2);
+  --space-3: var(--cutgc-space-3);
+  --space-4: var(--cutgc-space-4);
+  --space-5: var(--cutgc-space-5);
+  --space-6: var(--cutgc-space-6);
+  --space-8: var(--cutgc-space-8);
+  --space-12: var(--cutgc-space-12);
+  --space-16: var(--cutgc-space-16);
+  --dur-fast: var(--cutgc-duration-control); --dur-base: var(--cutgc-duration-view);
+  --ease-enter: var(--cutgc-ease-exit); --chrome-bg: var(--cutgc-chrome); --chrome-fg: var(--cutgc-on-chrome); --chrome-muted: var(--cutgc-chrome-muted);
+  --chrome-border: var(--cutgc-chrome-line); --chrome-hover: var(--cutgc-chrome-soft);
+  --chrome-focus: 0 0 0 2px var(--chrome-bg), 0 0 0 5px var(--cutgc-brand-cyan);
+  --shop-cyan: var(--cutgc-brand-cyan);
+}
+:root, :root[data-theme="dark"], :root[data-theme="light"], :root[data-theme="system"] {
+  /* Compatibilidad con las miniaturas de tema y las marcas de escritorio. */
+  --grafito-50: var(--cutgc-grafito-50); --grafito-100: var(--cutgc-grafito-100); --grafito-150: var(--cutgc-grafito-150);
+  --grafito-300: var(--cutgc-grafito-300); --grafito-400: var(--cutgc-grafito-400); --grafito-900: var(--cutgc-grafito-900);
+  --grafito-925: var(--cutgc-grafito-925); --grafito-950: var(--cutgc-grafito-950); --grafito-1000: var(--cutgc-grafito-1000);
+  --lima-400: var(--cutgc-brand-coral);
+  --bg-canvas: var(--cutgc-canvas); --bg-sunken: var(--cutgc-canvas);
+  --surface-1: var(--cutgc-surface); --surface-2: var(--cutgc-surface-raised);
+  --surface-3: color-mix(in srgb, var(--cutgc-surface-raised), var(--cutgc-ink) 6%);
+  --surface-4: color-mix(in srgb, var(--cutgc-surface-raised), var(--cutgc-ink) 10%);
+  --surface-hover: color-mix(in srgb, var(--cutgc-surface), var(--cutgc-ink) 5%);
+  --surface-pressed: var(--surface-3); --surface-selected: var(--cutgc-selected);
+  --surface-inverse: var(--cutgc-surface-inverse);
+  --text-1: var(--cutgc-ink); --text-2: var(--cutgc-muted); --text-3: var(--cutgc-muted); --text-disabled: var(--cutgc-disabled-fg);
+  --text-on-brand: var(--cutgc-on-action); --text-link: var(--cutgc-action-ink);
+  --border-subtle: var(--cutgc-line); --border-default: var(--cutgc-line); --border-strong: var(--cutgc-line-strong);
+  --border-control: var(--cutgc-input-border); --border-focus: var(--cutgc-focus);
+  --focus-ring: 0 0 0 2px var(--surface-1), 0 0 0 5px var(--cutgc-focus);
+  --brand: var(--cutgc-action); --brand-hover: var(--cutgc-action-hover); --brand-pressed: var(--cutgc-action-pressed);
+  --brand-ink: var(--cutgc-action-ink); --brand-subtle: var(--cutgc-rose);
+  --brand-subtle-border: color-mix(in srgb, var(--cutgc-selected), var(--cutgc-action-ink) 26%);
+  --btn-primary-bg: var(--cutgc-action); --btn-primary-bg-hover: var(--cutgc-action-hover);
+  --btn-primary-bg-pressed: var(--cutgc-action-pressed); --btn-primary-fg: var(--cutgc-on-action);
+  --disabled-bg: var(--cutgc-disabled-bg); --disabled-fg: var(--cutgc-disabled-fg); --disabled-border: var(--cutgc-disabled-border);
+  --nav-indicator: var(--cutgc-action-ink); --nav-indicator-edge: transparent;
+  --progress-fill: var(--cutgc-progress-fill); --progress-edge: transparent; --progress-track: var(--cutgc-progress-track);
+  --seg-thumb-bg: var(--cutgc-selected);
+  --stage-planeada: var(--cutgc-stage-planeada); --stage-listo: var(--cutgc-stage-listo);
+  --stage-programada: var(--cutgc-stage-programada); --stage-publicada: var(--cutgc-stage-publicada);
+  --stage-on-light: var(--cutgc-stage-on-light); --stage-on-dark: var(--cutgc-stage-on-dark); --stage-track: var(--cutgc-stage-track);
+  --overlay-scrim: var(--cutgc-overlay-scrim);
+  --glass-bg: var(--cutgc-surface); --glass-bg-solid: var(--cutgc-surface); --glass-border: var(--cutgc-line);
+  --glass-blur: 0px; --glass-saturate: 100%;
+  --ok-fg: var(--cutgc-success); --ok-bg: color-mix(in srgb, var(--cutgc-surface), var(--cutgc-success) 10%); --ok-border: var(--cutgc-ok-border);
+  --ok-solid: var(--cutgc-ok-solid); --ok-on-solid: var(--cutgc-ok-on-solid);
+  --warn-fg: var(--cutgc-warning); --warn-bg: color-mix(in srgb, var(--cutgc-surface), var(--cutgc-warning) 10%); --warn-border: var(--cutgc-warn-border);
+  --warn-solid: var(--cutgc-warn-solid); --warn-on-solid: var(--cutgc-warn-on-solid);
+  --crit-fg: var(--cutgc-danger); --crit-bg: color-mix(in srgb, var(--cutgc-surface), var(--cutgc-danger) 10%); --crit-border: var(--cutgc-crit-border);
+  --crit-solid: var(--cutgc-crit-solid); --crit-on-solid: var(--cutgc-crit-on-solid);
+  --info-fg: var(--cutgc-info-fg); --info-bg: var(--cutgc-info-bg); --info-border: var(--cutgc-info-border);
+  --info-solid: var(--cutgc-info-solid); --info-on-solid: var(--cutgc-info-on-solid);
+  --neutral-fg: var(--cutgc-neutral-fg); --neutral-bg: var(--cutgc-neutral-bg); --neutral-border: var(--cutgc-neutral-border);
+  --neutral-solid: var(--cutgc-neutral-solid); --neutral-on-solid: var(--cutgc-neutral-on-solid);
+  --elev-highlight: inset 0 0 0 0 transparent; --shadow-1: none;
+  --shadow-2: var(--cutgc-shadow-2); --shadow-3: var(--cutgc-shadow-3);
+  --shadow-4: var(--cutgc-elevation-overlay);
+  --media-bg: var(--cutgc-media-bg); --media-border: var(--cutgc-media-border); --media-veil: transparent;
+  --skeleton-a: var(--cutgc-skeleton-a); --skeleton-b: var(--cutgc-skeleton-b);
+  --viz-mono: var(--cutgc-viz-mono); --viz-1: var(--cutgc-viz-1); --viz-2: var(--cutgc-viz-2); --viz-3: var(--cutgc-viz-3);
+  --viz-4: var(--cutgc-viz-4); --viz-5: var(--cutgc-viz-5); --viz-6: var(--cutgc-viz-6); --viz-7: var(--cutgc-viz-7); --viz-8: var(--cutgc-viz-8);
+  --viz-now: var(--cutgc-viz-now); --viz-now-ring: var(--cutgc-viz-now-ring); --viz-grid: var(--cutgc-viz-grid);
+  --viz-axis: var(--cutgc-viz-axis); --viz-label: var(--cutgc-viz-label); --viz-gap: var(--cutgc-viz-gap);
+  --viz-muted: var(--cutgc-viz-muted); --viz-div-mid: var(--cutgc-viz-div-mid);
+  --viz-seq-1: var(--cutgc-viz-seq-1); --viz-seq-2: var(--cutgc-viz-seq-2); --viz-seq-3: var(--cutgc-viz-seq-3);
+  --viz-seq-4: var(--cutgc-viz-seq-4); --viz-seq-5: var(--cutgc-viz-seq-5);
+  --av-iris-bg: var(--cutgc-av-iris-bg); --av-iris-fg: var(--cutgc-av-iris-fg);
+  --av-coral-bg: var(--cutgc-av-coral-bg); --av-coral-fg: var(--cutgc-av-coral-fg);
+  --av-aqua-bg: var(--cutgc-av-aqua-bg); --av-aqua-fg: var(--cutgc-av-aqua-fg);
+  --av-ambar-bg: var(--cutgc-av-ambar-bg); --av-ambar-fg: var(--cutgc-av-ambar-fg);
+  --av-rosa-bg: var(--cutgc-av-rosa-bg); --av-rosa-fg: var(--cutgc-av-rosa-fg);
+  --av-pizarra-bg: var(--cutgc-av-pizarra-bg); --av-pizarra-fg: var(--cutgc-av-pizarra-fg);
+  --av-cielo-bg: var(--cutgc-av-cielo-bg); --av-cielo-fg: var(--cutgc-av-cielo-fg);
+  --av-verde-bg: var(--cutgc-av-verde-bg); --av-verde-fg: var(--cutgc-av-verde-fg);
+  --stretch-kpi: 100%; --stretch-brand: 100%; --weight-body: 400;
+  --weight-display: 700; --weight-medium: 600;
+  --text-display-size: calc(var(--cutgc-type-page, 32px) * var(--fs-half));
+  --text-title1-size: var(--text-display-size);
+  --text-title2-size: calc(var(--cutgc-type-section, 20px) * var(--fs-lin));
+  --text-title3-size: calc(var(--cutgc-type-title, 16px) * var(--fs-lin));
+  --text-body-size: calc(var(--cutgc-type-body, 14px) * var(--fs-lin));
+  --text-body-sm-size: calc((var(--cutgc-type-label, 14px) - 1px) * var(--fs-lin));
+  --text-caption-size: calc(var(--cutgc-type-meta, 12px) * var(--fs-lin));
+  --text-body-lh: 1.5;
+  --sidebar-w: 240px; --content-max: 1240px; --content-pad-x: clamp(var(--cutgc-space-4), 3vw, var(--cutgc-space-12));
+  --radius-sm: var(--cutgc-radius-control); --radius-md: var(--cutgc-radius-control); --radius-lg: var(--cutgc-radius-panel); --radius-xl: var(--cutgc-radius-dialog); --radius-2xl: var(--cutgc-radius-dialog);
+}
+:root[data-theme="dark"] {
+  --surface-inverse: var(--cutgc-surface-inverse);
+  --text-1: var(--cutgc-ink); --text-2: var(--cutgc-muted); --text-3: var(--cutgc-muted);
+  --brand-hover: var(--cutgc-action-ink);
+  --border-subtle: var(--cutgc-line); --border-default: var(--cutgc-line);
+  --border-control: var(--cutgc-input-border);
+  --progress-track: var(--surface-4);
+  --glass-bg: var(--cutgc-surface); --glass-bg-solid: var(--cutgc-surface); --glass-border: var(--cutgc-line);
+  --neutral-fg: var(--cutgc-neutral-fg); --neutral-bg: var(--cutgc-neutral-bg); --neutral-border: var(--cutgc-neutral-border);
+  --ok-border: var(--cutgc-ok-border);
+  --warn-border: var(--cutgc-warn-border);
+  --crit-border: var(--cutgc-crit-border);
+  --info-fg: var(--cutgc-info-fg); --info-bg: var(--cutgc-info-bg); --info-border: var(--cutgc-info-border);
+  --media-bg: var(--cutgc-media-bg); --media-border: var(--cutgc-media-border);
+  --skeleton-a: var(--cutgc-skeleton-a); --skeleton-b: var(--cutgc-skeleton-b);
+  --viz-1: var(--cutgc-viz-1); --viz-2: var(--cutgc-viz-2); --viz-3: var(--cutgc-viz-3);
+  --viz-mono: var(--cutgc-viz-mono); --viz-muted: var(--cutgc-viz-muted); --viz-grid: var(--cutgc-viz-grid);
+  --viz-label: var(--cutgc-viz-label); --viz-axis: var(--cutgc-viz-axis); --viz-gap: var(--cutgc-viz-gap);
+  --viz-now: var(--cutgc-viz-now); --viz-now-ring: var(--cutgc-viz-now-ring);
+}
+@media (max-width: 599px) {
+  :root {
+    --content-pad-x: var(--cutgc-space-4); --control-h-md: 44px;
+    --bottomnav-h: max(var(--cutgc-space-16), calc(var(--text-caption-size) * 5.5));
+  }
+  :root:has(nav[data-nav="inferior"]:not([aria-hidden])) {
+    scroll-padding-block-end: calc(var(--bottomnav-h) + var(--inset-bottom) + var(--space-3));
+  }
+}
+:root[data-density="touch"] {
+  --text-body-size: calc(var(--cutgc-type-body) * var(--fs-lin));
+  --text-body-sm-size: var(--text-body-size);
+}
+.glass { backdrop-filter: none !important; }

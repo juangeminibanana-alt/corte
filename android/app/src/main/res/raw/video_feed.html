@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Video</title>
+<style>html,body,iframe{width:100%;height:100%;margin:0;border:0;display:block;background:black}</style>
+<iframe title="Publicación de TikTok" sandbox="allow-same-origin allow-scripts allow-presentation" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<script>
+const origen = 'https://www.tiktok.com', marco = document.querySelector('iframe'), id = location.hash.slice(1);
+let listo = false, ultimoAviso = 0, orden = null, anterior = null, enMarcha = false;
+function enviar(type) { marco.contentWindow.postMessage({'x-tiktok-player': true, type}, origen); }
+function aplicarOrden() {
+  if (listo && orden) { enviar(orden.sonido ? 'unMute' : 'mute'); enviar(orden.play ? 'play' : 'pause'); }
+}
+window.controlFeed = function(play, sonido) { orden = {play, sonido}; aplicarOrden(); };
+function reproduciendo() {
+  if (!enMarcha) console.info('cutgc:reproduciendo');
+  enMarcha = true;
+}
+window.buscarFeed = function(value) { anterior = null; if (listo) marco.contentWindow.postMessage({'x-tiktok-player': true, type: 'seekTo', value}, origen); };
+window.addEventListener('message', e => {
+  if (e.origin !== origen || e.source !== marco.contentWindow || e.data?.['x-tiktok-player'] !== true) return;
+  const {type, value} = e.data;
+  if (type === 'onCurrentTime' && Number.isFinite(value?.currentTime) && value.currentTime >= 0) {
+    if (orden?.play && anterior !== null && value.currentTime > anterior) reproduciendo();
+    anterior = value.currentTime;
+    if (performance.now() - ultimoAviso > 350) {
+      ultimoAviso = performance.now(); console.info('cutgc:tiempo=' + value.currentTime.toFixed(3));
+    }
+  }
+  if (type === 'onPlayerReady') { listo = true; console.info('cutgc:listo'); }
+  if (type === 'onStateChange' && value === 1) reproduciendo();
+  if (type === 'onStateChange' && value === 2) { anterior = null; enMarcha = false; console.info('cutgc:pausado'); }
+  if (type === 'onPlayerError' || type === 'onError') console.info(value?.errorCode === 3002 ? 'cutgc:pausado' : 'cutgc:fallo');
+});
+// Algunos reproductores aceptan comandos tras load sin emitir onPlayerReady.
+marco.addEventListener('load', () => { listo = true; aplicarOrden(); });
+marco.addEventListener('error', () => console.info('cutgc:fallo'));
+window.addEventListener('offline', () => console.info('cutgc:fallo'));
+if (/^\d{1,22}$/.test(id)) marco.src = origen + '/player/v1/' + id + '?controls=0&loop=1&rel=0';
+</script></html>

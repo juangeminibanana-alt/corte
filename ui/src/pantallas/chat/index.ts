@@ -1,0 +1,1 @@
+export { PantallaChat } from './PantallaChat';

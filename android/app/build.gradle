@@ -1,0 +1,106 @@
+plugins { id 'com.android.application' }
+def chVersionName = providers.gradleProperty('chVersionName').getOrElse('0.0.0')
+def chVersionCode = providers.gradleProperty('chVersionCode').getOrElse('1').toInteger()
+// BUILD_SPEC §7.1: la carpeta de la interfaz es configurable (ruta relativa a android/app o absoluta) para que
+// android-shell pruebe con su interfaz mínima (-PchUiDist=../ui_prueba). Por omisión, el dist real de Vite.
+def chUiDist = providers.gradleProperty('chUiDist').getOrElse('../../ui/dist')
+def googleFile = file(providers.environmentVariable('CORTE_ANDROID_FIREBASE_CONFIG').getOrElse('google-services.json'))
+def firebaseCfg = googleFile.isFile() ? new groovy.json.JsonSlurper().parse(googleFile) : null
+def firebaseApp = firebaseCfg?.client?.find { it.client_info.android_client_info.package_name == 'app.creatorhub' }
+def firebaseDev = firebaseCfg?.client?.find { it.client_info.android_client_info.package_name == 'app.creatorhub.dev' }
+def clienteWeb = { registro -> registro?.oauth_client?.find { it.client_type == 3 }?.client_id ?: '' }
+def recursosFirebase = { tipo, registro ->
+    if (registro) {
+        tipo.resValue 'string', 'google_app_id', (String) registro.client_info.mobilesdk_app_id
+        tipo.resValue 'string', 'gcm_defaultSenderId', (String) firebaseCfg.project_info.project_number
+        tipo.resValue 'string', 'google_api_key', (String) registro.api_key[0].current_key
+        tipo.resValue 'string', 'project_id', (String) firebaseCfg.project_info.project_id
+    }
+    tipo.resValue 'string', 'default_web_client_id', clienteWeb(registro)
+}
+if (providers.gradleProperty('chAppBuildDir').isPresent()) {
+    layout.buildDirectory.set(file(providers.gradleProperty('chAppBuildDir').get()))
+}
+if (googleFile.isFile() && !firebaseApp && !firebaseDev) throw new GradleException('La configuración de Firebase no corresponde a un paquete de CUTGC.')
+
+android {
+    namespace 'app.creatorhub'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'app.creatorhub'
+        minSdk 26
+        testInstrumentationRunner 'app.creatorhub.qa.PruebaRecuperacion'
+        targetSdk 36
+        versionCode chVersionCode
+        versionName chVersionName
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
+            debuggable true
+            recursosFirebase(delegate, firebaseDev)
+        }
+        release {
+            recursosFirebase(delegate, firebaseApp)
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Certificado histórico para actualizar sin borrar los datos. No es firma de publicación en Google Play.
+            signingConfig signingConfigs.debug
+        }
+    }
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        buildConfigField 'String', 'ORIGEN_SERVICIO', groovy.json.JsonOutput.toJson(rootProject.origenServicio)
+        buildConfigField 'String', 'ORIGEN_HISTORICO', groovy.json.JsonOutput.toJson(rootProject.origenHistorico)
+        buildConfigField 'boolean', 'CLOUD_ENABLED', providers.gradleProperty('chCloud').getOrElse('true')
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['webp', 'woff2'] }
+    // Reuse the installed client's notification validation, display and deduplication verbatim.
+    sourceSets.main.java.srcDir('../shared/src/main/java')
+    // El archivo de distribución omite la instrumentación privada de desarrollo.
+    // En árboles que sí la incluyen se mantiene el comportamiento del APK de depuración.
+    if (!file('src/debug/java/app/creatorhub/red/PruebaDepuracion.java').isFile()) {
+        sourceSets.debug.java.srcDir('src/release/java')
+    }
+    lint { abortOnError true; checkReleaseBuilds true }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1'
+    implementation 'androidx.browser:browser:1.4.0'
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}
+
+tasks.register('verifyFirebaseRelease') {
+    doLast {
+        if (!firebaseApp) throw new GradleException('Se requiere CORTE_ANDROID_FIREBASE_CONFIG para los avisos de venta de producción.')
+        if (!clienteWeb(firebaseApp) || !firebaseApp.oauth_client.any { it.client_type == 1 && it.android_info?.package_name == 'app.creatorhub' &&
+                it.android_info?.certificate_hash?.equalsIgnoreCase('dfe8477d6142da0c0ed35100208b1d8890db3501') }) {
+            throw new GradleException('Firebase debe incluir los clientes OAuth web y Android de la firma de CUTGC.')
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'verifyFirebaseRelease' }
+
+tasks.register('syncWebAssets', Sync) {
+    inputs.property('origenServicio', rootProject.origenServicio)
+    from(chUiDist) { exclude '**/*.map' }
+    into 'src/main/assets/web'
+    doFirst {
+        def origenDelBundle = file("${chUiDist}/cutgc-servicio.json")
+        def origenUi = origenDelBundle.isFile() ? new groovy.json.JsonSlurper().parse(origenDelBundle).origin : rootProject.origenHistorico
+        if (origenUi != rootProject.origenServicio) throw new GradleException('El origen del bundle no coincide con CUTGC_WEB_ORIGIN de Android. Recompila la interfaz con el mismo valor.')
+        if (!file("${chUiDist}/index.html").exists()) throw new GradleException('Primero compila la interfaz (npm run build en ui/).')
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }

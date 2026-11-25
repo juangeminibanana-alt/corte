@@ -1,0 +1,56 @@
+.ancho { container: bandaImporte / inline-size; min-width: 0; }
+.banda {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 168px;
+  padding: var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--chrome-bg);
+  color: var(--chrome-fg);
+  --focus-ring: var(--chrome-focus);
+}
+.texto { position: relative; z-index: 1; max-width: min(100%, 64cqi); width: fit-content; }
+.texto h2 { font-size: var(--text-body-lg-size); }
+.texto p { margin-top: var(--space-1); color: var(--chrome-muted); font-size: var(--text-body-sm-size); }
+.importe {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  max-width: 100%;
+  margin-top: var(--space-2);
+  color: inherit;
+  font-family: var(--cutgc-font-display, CUTGCDisplay), var(--font-sans);
+  font-size: clamp(48px, 7cqi, calc(var(--cutgc-type-display, 64px) * var(--fs-half)));
+  font-weight: 700;
+  line-height: .97;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+a.importe:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; }
+.importe small { font-size: .38em; }
+.diagonales {
+  position: absolute;
+  inset-block: -39%;
+  inset-inline-end: clamp(-94px, -5vw, -48px);
+  height: 178%;
+  max-width: none;
+  width: auto;
+  pointer-events: none;
+}
+@container bandaImporte (max-width: 680px) {
+  .banda { min-height: 143px; padding: var(--space-4); }
+  .banda::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--chrome-bg) 62%, transparent 94%);
+    pointer-events: none;
+  }
+  .diagonales { height: 145%; inset-block: -18%; inset-inline-end: -110px; }
+  .texto { max-width: min(100%, 64cqi); }
+}

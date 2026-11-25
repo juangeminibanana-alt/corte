@@ -1,0 +1,12 @@
+.traspaso { display: grid; justify-items: start; gap: var(--space-1); }
+.traspaso a {
+  display: inline-block;
+  padding-block: var(--space-2);
+  color: var(--text-link);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.traspaso a:focus-visible { outline: 2px solid var(--cutgc-focus); outline-offset: 2px; }
+.traspaso svg { vertical-align: text-bottom; }
+.traspaso small { color: var(--cutgc-muted); line-height: 1.45; }

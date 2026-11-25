@@ -1,0 +1,1 @@
+export { PantallaIA } from './PantallaIA';

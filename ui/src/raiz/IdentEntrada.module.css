@@ -1,0 +1,24 @@
+.ident {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--cutgc-space-6);
+  background: var(--cutgc-chrome);
+  pointer-events: none;
+  animation: cerrar-ident var(--cutgc-duration-intro, 1100ms) var(--cutgc-ease-exit) both;
+}
+
+.ident img { width: clamp(220px, 47vw, 320px); max-width: 100%; height: auto; }
+
+@keyframes cerrar-ident {
+  0%, 70% { clip-path: polygon(-16% 0, 100% 0, 100% 100%, 0 100%); }
+  100% { clip-path: polygon(100% 0, 116% 0, 116% 100%, 116% 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ident { display: none; }
+}
+
+:global([data-reduced-motion]) .ident { display: none; }

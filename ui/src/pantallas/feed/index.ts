@@ -1,0 +1,1 @@
+export { PantallaFeed } from './PantallaFeed';

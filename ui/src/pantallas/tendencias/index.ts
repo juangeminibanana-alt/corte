@@ -1,0 +1,1 @@
+export { PantallaTendencias } from './PantallaTendencias';

@@ -1,0 +1,11 @@
+plugins {
+    id 'com.android.application' version '8.9.2' apply false
+}
+
+def politica = new groovy.json.JsonSlurper().parse(file('../hub/creatorhub/origen-servicio.json'))
+def configurado = providers.environmentVariable('CUTGC_WEB_ORIGIN').getOrElse('')
+ext.origenHistorico = politica.historico
+ext.origenServicio = configurado ?: politica.historico
+if (origenServicio.size() > 261 || !(origenServicio ==~ politica.patron)) {
+    throw new GradleException('CUTGC_WEB_ORIGIN debe ser un origen HTTPS fijo de producción, sin puerto ni ruta.')
+}

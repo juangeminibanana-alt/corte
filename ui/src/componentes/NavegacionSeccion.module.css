@@ -1,0 +1,51 @@
+.barra {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  min-width: 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.barra > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: max(44px, var(--touch-min));
+  margin-bottom: -1px;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-body-size);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.barra > [aria-current="page"] {
+  color: var(--brand-ink);
+  border-bottom-color: currentColor;
+  font-weight: var(--weight-semibold);
+}
+
+.barra > :is(a, button):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -3px;
+}
+
+.barra > button:disabled { cursor: default; }
+.barra > a > span {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption-size);
+}
+
+@media (max-width: 599px) {
+  .barra { gap: 0 var(--space-1); }
+  .barra > :is(a, button) { flex: 1 1 auto; min-height: 48px; }
+}

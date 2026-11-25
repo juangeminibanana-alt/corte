@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUTGC</string>
+    <string name="diagnostico">Diagnóstico de CUTGC</string>
+    <string name="canal_ventas">Ventas de TikTok Shop</string>
+    <string name="canal_ventas_desc">Avisos de pedidos en tu cuenta de CUTGC.</string>
+    <string name="canal_recordatorios">Recordatorios</string>
+    <string name="canal_recordatorios_desc">Avisos de tu plan de videos y de tus muestras.</string>
+    <string name="recuperacion_titulo">El estudio se ha cerrado</string>
+    <string name="recuperacion_mensaje">Android ha cerrado la vista del estudio. Puedes volver a abrirla o consultar la versión de Android System WebView en el diagnóstico.</string>
+    <string name="recuperacion_reintentar">Reintentar</string>
+    <string name="recuperacion_diagnostico">Ver diagnóstico</string>
+    <string name="webview_vieja_titulo">Actualiza Android System WebView</string>
+    <string name="webview_vieja_texto">Corte necesita una versión más nueva de Android System WebView para mostrarse bien. Actualízala desde Google Play.</string>
+    <string name="webview_vieja_si">Actualizar</string>
+    <string name="webview_vieja_no">Ahora no</string>
+    <string name="compartir_titulo">Compartir</string>
+    <string name="reproductor_titulo">Video de TikTok</string>
+    <string name="reproductor_cerrar">Cerrar</string>
+    <string name="reproductor_error">No se pudo reproducir este video.</string>
+    <string name="reproductor_cargando">Abriendo el reproductor de TikTok…</string>
+    <string name="reproductor_sin_navegador">No hay un navegador disponible para abrir la publicación.</string>
+    <string name="reproductor_abrir_fuera">Abrir en TikTok</string>
+</resources>
