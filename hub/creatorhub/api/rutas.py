@@ -22,7 +22,6 @@ ruta completa). Ya no existe `POST /local/activar` (C40).
 """
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import logging
@@ -34,7 +33,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Mapping
 from .. import comun, config
 from ..errores import ErrorApi, ErrorDominio, ErrorRed
 from ..interfaces import Contexto, Despachador, Json, RespuestaHttp
-from . import archivos, seguridad
+from . import seguridad
 
 if TYPE_CHECKING:
     from ..tiktok.agenda_publicaciones import AgendaPublicaciones
@@ -294,6 +293,7 @@ class DespachadorHub:
             cab.append(('Cache-Control', 'no-store'))
         cab.extend(extra)
         if gz and len(cuerpo) > GZIP_DESDE:
+            import gzip
             cuerpo = gzip.compress(cuerpo, compresslevel=6, mtime=0)
             cab += [('Content-Encoding', 'gzip'), ('Vary', 'Accept-Encoding')]
         return RespuestaHttp(status, cab, cuerpo)
@@ -628,6 +628,7 @@ class DespachadorHub:
 
     def _importar_local(self, p: Peticion) -> Json:
         b = p.objeto({'ruta'})
+        from . import archivos
         datos = archivos.leer_json_usuario(b.get('ruta'), archivos.MAX_PLAN_BYTES)
         return self.hub.local.importar(datos)
 

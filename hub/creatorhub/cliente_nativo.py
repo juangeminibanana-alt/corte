@@ -84,8 +84,16 @@ class _SinRedireccion(urllib.request.HTTPRedirectHandler):
 class HttpsCorte:
     """Un solo origen, CA/hostname normales, sin proxy ni redirecciones."""
     def __init__(self) -> None:
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SinRedireccion(),
-                                                  urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+        self.opener: urllib.request.OpenerDirector | None = None
+        self._inicio = threading.Lock()
+
+    def _abridor(self) -> urllib.request.OpenerDirector:
+        with self._inicio:
+            if self.opener is None:
+                self.opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({}), _SinRedireccion(),
+                    urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+            return self.opener
 
     def pedir(self, metodo: str, ruta: str, cuerpo: bytes | None = None, token: str = '',
               expected_creator: str | None = None, *, scope: str | None = None,
@@ -122,7 +130,7 @@ class HttpsCorte:
                 if (metodo == 'POST' and u.path in ('/api/ia/codex/completar', '/api/ia/codex/importar')
                         and cuerpo and len(cuerpo) > 1024 * 1024):
                     espera = 120
-                remote = self.opener.open(req, timeout=espera)
+                remote = self._abridor().open(req, timeout=espera)
             except urllib.error.HTTPError as exc:
                 remote = exc
             with remote:

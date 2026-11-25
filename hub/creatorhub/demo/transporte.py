@@ -24,7 +24,7 @@ import sys
 import threading
 import urllib.parse
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from ..comun import norm_estado
 from ..errores import ErrorRed, ErrorTimeoutLectura
@@ -105,18 +105,35 @@ class DatosApi:
 class TransporteApiFalsa:
     """Implementa `Transporte` sobre un DatosApi (sin red, sin firmas)."""
 
-    def __init__(self, datos: DatosApi, reloj: Reloj | None = None) -> None:
-        self.datos = datos
+    def __init__(self, datos: DatosApi | Callable[[], DatosApi], reloj: Reloj | None = None) -> None:
         self.reloj = reloj
         self.access_token = 'demo-access'
         self.refresh_token = 'demo-refresh'
         self.refrescos = 0
         self._candado = threading.Lock()
+        self._inicio = threading.Lock()
+        self._datos: DatosApi | None = None
+        self._generar = datos if callable(datos) else None
+        if not callable(datos):
+            self._cargar(datos)
+
+    def _cargar(self, datos: DatosApi) -> None:
         self._por_filtro: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
         for s in datos.solicitudes:
             for f in datos.filtros.get(s['id'], []):
                 self._por_filtro[f].append(s)
         self._envio_por_app = {e['application_id']: e for e in datos.envios}
+        self._datos = datos
+
+    @property
+    def datos(self) -> DatosApi:
+        """La primera consulta materializa el catálogo y sus índices para todas las peticiones."""
+        with self._inicio:
+            if self._generar is not None:
+                self._cargar(self._generar())
+                self._generar = None
+            assert self._datos is not None
+            return self._datos
 
     def _ahora(self) -> int:
         return self.reloj.ahora() if self.reloj is not None else self.datos.ahora

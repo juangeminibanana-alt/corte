@@ -52,7 +52,6 @@ from .api.sse import CanalEventos
 from .auth import crear_auth
 from .boveda import crear_boveda
 from .comun import TZ_MX
-from .demo import crear_descargador_demo, crear_transporte_demo
 from .errores import ErrorDominio
 from .eventos import SECCIONES, crear_bus
 from .imagenes import crear_imagenes
@@ -64,14 +63,7 @@ from .planificador import crear_planificador
 from .productos_evidencia import ServicioEvidencia
 from .reloj import crear_reloj
 from .sincronizador import crear_sincronizador
-from .tiktok.carga_video import CargaVideosShop
-from .tiktok.agenda_publicaciones import AgendaPublicaciones
 from .tiktok.cliente import crear_cliente
-from .tiktok.marketplace import MarketplaceCreator
-from .tiktok.publicaciones import PublicacionesShop
-from .tiktok.registro_publicacion import RegistroPublicacion
-from .tiktok.showcase import ShowcaseCreator
-from .tiktok.affiliate_links import AffiliateLinksCreator
 from .tiktok.transporte import crear_transporte_real
 from .tiktok_dev.boveda import crear_boveda_display
 from .tiktok_dev.servicio import crear_servicio_display, crear_transporte_display
@@ -202,19 +194,27 @@ class Hub:
         # se enlazan después (orden de §6.3.1)
         self.auth: Any = None
         self.conexion_publicacion = None
-        self.marketplace = (MarketplaceCreator(cliente, boveda, lambda: self.auth.conexion())
-                            if op.nube and op.modo == 'real' and cliente is not None else None)
-        self.showcase = (ShowcaseCreator(cliente, boveda, lambda: self.auth.conexion(), almacen, reloj.ahora)
-                         if op.nube and op.modo == 'real' and cliente is not None else None)
-        self.affiliate_links = (AffiliateLinksCreator(cliente, boveda, lambda: self.auth.conexion())
-                                if op.nube and op.modo == 'real' and cliente is not None else None)
-        self.publicaciones_shop = (PublicacionesShop(cliente, boveda, lambda: self.auth.conexion(), almacen,
-                                                     RegistroPublicacion(almacen, reloj.ahora))
-                                   if op.nube and op.modo == 'real' and cliente is not None else None)
-        self.carga_videos_shop = (CargaVideosShop(cliente, self.publicaciones_shop)
-                                  if cliente is not None and self.publicaciones_shop is not None else None)
-        self.agenda_shop = (AgendaPublicaciones(self.publicaciones_shop, almacen, reloj.ahora)
-                            if self.publicaciones_shop is not None else None)
+        self.marketplace = self.showcase = self.affiliate_links = None
+        self.publicaciones_shop = self.carga_videos_shop = self.agenda_shop = None
+        if op.nube and op.modo == 'real' and cliente is not None:
+            from .tiktok.affiliate_links import AffiliateLinksCreator
+            from .tiktok.agenda_publicaciones import AgendaPublicaciones
+            from .tiktok.carga_video import CargaVideosShop
+            from .tiktok.marketplace import MarketplaceCreator
+            from .tiktok.publicaciones import PublicacionesShop
+            from .tiktok.registro_publicacion import RegistroPublicacion
+            from .tiktok.showcase import ShowcaseCreator
+
+            def conexion():
+                return self.auth.conexion()
+
+            self.marketplace = MarketplaceCreator(cliente, boveda, conexion)
+            self.showcase = ShowcaseCreator(cliente, boveda, conexion, almacen, reloj.ahora)
+            self.affiliate_links = AffiliateLinksCreator(cliente, boveda, conexion)
+            self.publicaciones_shop = PublicacionesShop(cliente, boveda, conexion, almacen,
+                                                       RegistroPublicacion(almacen, reloj.ahora))
+            self.carga_videos_shop = CargaVideosShop(cliente, self.publicaciones_shop)
+            self.agenda_shop = AgendaPublicaciones(self.publicaciones_shop, almacen, reloj.ahora)
         self.sincronizador: Any = None
         self.planificador: Any = None
         self.lan: Any = None
@@ -817,17 +817,17 @@ def iniciar_hub(op: OpcionesHub) -> HubProto:
         if not op.espacio_nube:
             registro.fijar_secretos_vivos(boveda.secretos_vivos)
         # 5
+        descargar = None
         if op.modo == 'real':
             transporte = crear_transporte_real()
-        elif op.modo == 'demo':
-            transporte = crear_transporte_demo(op.fuente_demo, reloj)
         else:
-            transporte = crear_transporte_demo('sinteticos', reloj)
+            from .demo import crear_descargador_demo, crear_transporte_demo
+            fuente = op.fuente_demo if op.modo == 'demo' else 'sinteticos'
+            transporte = crear_transporte_demo(fuente, reloj)
+            descargar = crear_descargador_demo(fuente)
         cliente = crear_cliente(boveda, transporte, reloj, almacen, bus)
         # 6
-        fuente = op.fuente_demo if op.modo == 'demo' else 'sinteticos'
-        imagenes = crear_imagenes(almacen, bus, reloj, rutas.cache_img,
-                                  None if op.modo == 'real' else crear_descargador_demo(fuente))
+        imagenes = crear_imagenes(almacen, bus, reloj, rutas.cache_img, descargar)
         # 7
         local = crear_estado_local(almacen, bus, reloj)
         local.sembrar()

@@ -12,6 +12,7 @@ from __future__ import annotations
 from ..interfaces import Dependencias, ServicioLan
 
 __all__ = ['crear_servicio_lan']
+TIMEOUT_HANDSHAKE_S = 10.0
 
 
 def crear_servicio_lan(dep: Dependencias) -> ServicioLan:

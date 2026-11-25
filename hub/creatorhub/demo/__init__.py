@@ -28,7 +28,8 @@ def crear_transporte_demo(fuente: FuenteDemo, reloj: Reloj) -> Transporte:
     _validar(fuente)
     if fuente == 'fixtures_reales':
         return TransporteFixtures(reloj)
-    return TransporteApiFalsa(sinteticos.generar(reloj.ahora()), reloj)
+    ahora = reloj.ahora()
+    return TransporteApiFalsa(lambda: sinteticos.generar(ahora), reloj)
 
 
 def crear_descargador_demo(fuente: FuenteDemo) -> Descargador:

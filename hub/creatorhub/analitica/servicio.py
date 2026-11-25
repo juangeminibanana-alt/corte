@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-from typing import Callable, Mapping
+from typing import TYPE_CHECKING, Callable, Mapping
 
 from ..interfaces import Almacen, Json, Reloj
-from . import display as display_api
 from . import filtros as F
 from . import reglas as R
-from .vista import Vista
+
+if TYPE_CHECKING:
+    from .vista import Vista
 
 _log = logging.getLogger('creatorhub.analitica')
 
@@ -33,6 +34,7 @@ class AnaliticaSqlite:
 
     # -------------------------------------------------------------- utilidades
     def _leer(self, armar: Callable[[Vista], Json], con_meta: bool = True) -> Json:
+        from .vista import Vista
         with self.almacen.lector() as conn:
             v = Vista(conn, self.reloj.ahora())
             resp = armar(v)
@@ -129,6 +131,7 @@ class AnaliticaSqlite:
         return self._leer(lambda v: v.ordenes(f))
 
     def snapshot(self, cuenta: Json | None, conexion: Json, sync: Json) -> Json:
+        from .vista import Vista
         conexion = dict(conexion or {})
         sync = dict(sync or {})
 
@@ -213,6 +216,7 @@ class AnaliticaSqlite:
             dv, lr, ir = self.almacen.versiones(conn)
             marca = ''
             if con_display:
+                from . import display as display_api
                 pendientes = '.'.join(str(x) for x in sorted(display_api.pasadas_sin_registrar(conn)))
                 marca = (f'|d{display_api.ultima_sync_at(conn) or 0}-{display_api.huella_vistos(conn)}'
                          + (f'-p{pendientes}' if pendientes else ''))

@@ -42,6 +42,7 @@ from typing import Any, Iterator, Mapping, Protocol
 
 from ..errores import ErrorDominio
 from ..interfaces import Json, RespuestaHttp
+from . import TIMEOUT_HANDSHAKE_S
 from .dispositivos import Verificado
 from .red import ip_permitida
 
@@ -49,7 +50,6 @@ _log = logging.getLogger('creatorhub.lan.servidor')
 
 MAX_CONEXIONES = 32
 MAX_POR_IP = 8
-TIMEOUT_HANDSHAKE_S = 10.0
 TIMEOUT_LECTURA_S = 10.0
 PLAZO_PETICION_S = 15.0
 INACTIVIDAD_S = 60.0

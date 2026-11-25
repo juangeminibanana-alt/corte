@@ -17,17 +17,21 @@ import logging
 import secrets
 import threading
 import time
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 from .. import config
 from ..errores import ErrorDominio
 from ..interfaces import Contexto, Dependencias, Despachador, Json, RespuestaHttp
-from . import identidad_tls, protocolo_lan as pl, qr, red
-from .descubrimiento import RespondedorUdp
-from .dispositivos import RegistroDispositivos, Verificado
-from .emparejamiento import ESPERA_LARGA_S, GestorEmparejamiento, Sesion
-from .firewall_diag import Diagnostico, diagnosticar, evaluar, perfiles_para
-from .servidor_lan import TIMEOUT_HANDSHAKE_S, ServidorLan
+from . import TIMEOUT_HANDSHAKE_S, protocolo_lan as pl
+from .dispositivos import RegistroDispositivos
+from .emparejamiento import ESPERA_LARGA_S, GestorEmparejamiento
+
+if TYPE_CHECKING:
+    from .descubrimiento import RespondedorUdp
+    from .dispositivos import Verificado
+    from .emparejamiento import Sesion
+    from .firewall_diag import Diagnostico
+    from .servidor_lan import ServidorLan
 
 _log = logging.getLogger('creatorhub.lan')
 
@@ -63,8 +67,8 @@ class ServicioLanHub:
         self._ip = ip_escucha
         self._puertos = tuple(puertos) if puertos is not None else (config.PUERTO_LAN,) + config.PUERTOS_LAN_RESPALDO
         self._puerto_udp = config.PUERTO_UDP if puerto_udp is None else puerto_udp
-        self._fuente_direcciones = direcciones or red.direcciones_privadas
-        self._fuente_diagnostico = diagnostico or diagnosticar
+        self._fuente_direcciones = direcciones
+        self._fuente_diagnostico = diagnostico
         self._configurar_fw = configurar_firewall or _configurar_firewall_real
         self._timeout_hs = timeout_handshake_s
         self._mant_s = mantenimiento_s
@@ -126,11 +130,14 @@ class ServicioLanHub:
         return s.puerto if s is not None else None
 
     def huella(self) -> str:
+        from . import identidad_tls
         return self._huella or identidad_tls.huella_guardada(self.rutas) or ''
 
     def _direcciones(self) -> list[str]:
+        from . import red
         try:
-            return [ip for ip in self._fuente_direcciones() if red.ip_privada(ip)]
+            fuente = self._fuente_direcciones or red.direcciones_privadas
+            return [ip for ip in fuente() if red.ip_privada(ip)]
         except Exception:  # noqa: BLE001 - sin direcciones no se cae la pantalla
             _log.exception('No se pudieron leer las direcciones de red')
             return []
@@ -197,6 +204,7 @@ class ServicioLanHub:
         s = self.gestor.crear(host_id)
         direcciones = self._direcciones()
         texto = pl.qr_texto(host_id, direcciones, puerto, s.codigo, huella)
+        from . import qr
         return {'pair_id': s.pair_id, 'qr_texto': texto, 'qr_png': qr.data_uri(texto),
                 'codigo_manual': pl.formatear_codigo(s.codigo), 'expira_at': s.expira_at, 'direcciones': direcciones}
 
@@ -233,6 +241,7 @@ class ServicioLanHub:
         return self._diagnosticar().contrato()
 
     def firewall_configurar(self, req: Json) -> Json:
+        from .firewall_diag import perfiles_para
         opcion = req.get('opcion') if isinstance(req, Mapping) else None
         if opcion not in ('privada', 'publica_subred', 'arreglar'):
             raise ErrorDominio('parametros_invalidos', 'Elige una opción.', http=422)
@@ -294,6 +303,9 @@ class ServicioLanHub:
         return self.host_id(), self.alias(), self.puerto() or 0, self.huella()
 
     def _arrancar(self) -> None:
+        from . import identidad_tls
+        from .descubrimiento import RespondedorUdp
+        from .servidor_lan import ServidorLan
         with self._candado:
             if self.servidor is not None:
                 return
@@ -366,8 +378,10 @@ class ServicioLanHub:
 
     # ================================================================== firewall
     def _diagnosticar(self) -> Diagnostico:
+        from .firewall_diag import diagnosticar, evaluar
         try:
-            d = self._fuente_diagnostico()
+            fuente = self._fuente_diagnostico or diagnosticar
+            d = fuente()
         except Exception:  # noqa: BLE001
             _log.exception('El diagnóstico del firewall falló')
             d = evaluar([], [], None)

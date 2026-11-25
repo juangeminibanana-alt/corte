@@ -43,10 +43,8 @@ Al terminar escribe un resumen de una línea en stderr (si hay consola) y en el 
 Sin `assert` (el exe se compila con optimize=1) ni unittest (excluido del exe). Lo que no hace falta antes de «listo»
 (http.client, sqlite3, shutil, subprocess…) se importa dentro de cada comprobación. Antes de «listo» el shell no agrega
 más módulos que los suyos (`__main__`, `instancia`, `autoprueba`) y `ctypes.wintypes`: todo lo demás ya lo importa la cadena
-de `creatorhub.hub` (test_shell_autoprueba lo comprueba). Ojo: en modo 'autoprueba' el hub arma el transporte de demo
-sintético (BUILD §6.3.1 paso 5), que genera los datos de muestra ANTES de «listo» (el arranque real no hace eso), y
-`crear_servicio_lan` importa lan.servicio y compañía aunque vaya con sin_lan: las dos cosas son de `iniciar_hub` (desde
-`marcas_ms.previo_iniciar_hub`), no del shell.
+de `creatorhub.hub` (test_shell_autoprueba lo comprueba). El transporte de demo genera el catálogo cuando recibe su
+primera consulta. El puerto local, el esquema de SQLite y las semillas se preparan antes de «listo».
 """
 from __future__ import annotations
 
