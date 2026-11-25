@@ -92,7 +92,7 @@ with (base / "binarios.json").open("x", encoding="utf-8") as out:
 PYMAN
 ```
 
-4. Construye el árbol de producto en la carpeta privada y el runtime en un segundo checkout limpio del SHA público. `preparar_fuentes_vercel.py` selecciona las fuentes e incorpora los instaladores tras cotejar nombre, hashes, índices y origen. El runtime utiliza la misma copia compilada de la interfaz. Para una reconstrucción offline, añade `--wheelhouse "$WHEELS" --python-archive "$CPYTHON"` a `build.py` con los archivos del lock y del intérprete declarado en el checkout. Sin esas opciones el constructor obtiene los insumos de la distribución.
+4. Construye el árbol de producto en la carpeta privada y el runtime en un segundo checkout limpio del SHA público. `preparar_fuentes_vercel.py` selecciona las fuentes y comprueba nombre, hashes, índices y origen de los instaladores. Guarda la interfaz del APK en `release-native/ui` y coteja sus recursos con el cliente de Windows. La receta de Vercel compila las fuentes y usa esa copia común en `ui/dist` para empaquetar el sitio y el runtime. Para una reconstrucción offline, añade `--wheelhouse "$WHEELS" --python-archive "$CPYTHON"` a `build.py` con los archivos del lock y del intérprete declarado en el checkout. Sin esas opciones el constructor obtiene los insumos de la distribución.
 
 ```bash
 repo=$PWD
@@ -104,10 +104,8 @@ python scripts/preparar_fuentes_vercel.py "$producto" --entrega "$ENTREGA"
   cd "$producto"
   npm --prefix ui ci --ignore-scripts --no-audit --no-fund
   npm --prefix vercel ci --omit=dev --ignore-scripts --no-audit --no-fund
-  npm --prefix ui run build
-  node ui/scripts/compilar_visor_publico.mjs
   VERCEL_ENV=production CUTGC_RUNTIME_GOOGLE_WIF=1 CUTGC_WIF_PRODUCCION=1 \
-    CUTGC_VERCEL_RELEASE_DIR=release-native node scripts/preparar_vercel.mjs
+    bash scripts/compilar_entrega_vercel.sh
 )
 git worktree add --detach "$runtime_src" "$REVISION_PUBLICA"
 cp -R "$producto/ui/dist" "$runtime_src/ui/dist"

@@ -8,6 +8,8 @@ import subprocess
 import zipfile
 from pathlib import Path
 
+from verificar_apps import comprobar
+
 RAIZ = Path(__file__).resolve().parents[1]
 DIRECTORIOS = ('ui/src', 'ui/public', 'design-system/assets', 'spec/ui_firmas')
 ARCHIVOS = (
@@ -42,6 +44,21 @@ def copiar(relativa: Path, destino: Path) -> None:
     shutil.copyfile(fuente, salida)
 
 
+def copiar_interfaz_apk(paquete: zipfile.ZipFile, destino: Path) -> None:
+    prefijo = 'assets/web/'
+    for entrada in paquete.infolist():
+        if entrada.is_dir() or not entrada.filename.startswith(prefijo):
+            continue
+        nombre = entrada.filename[len(prefijo):]
+        partes = nombre.split('/')
+        if '\\' in nombre or ':' in nombre or any(not p or p.endswith(('.', ' ')) for p in partes):
+            raise ValueError(f'Ruta inválida en la interfaz del APK: {nombre}')
+        archivo = destino.joinpath(*partes)
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        with paquete.open(entrada) as origen, archivo.open('xb') as salida:
+            shutil.copyfileobj(origen, salida)
+
+
 def preparar(destino: Path, entrega: Path | None) -> None:
     destino = destino.resolve()
     if destino.is_relative_to(RAIZ) or RAIZ.is_relative_to(destino):
@@ -74,8 +91,10 @@ def preparar(destino: Path, entrega: Path | None) -> None:
         'name': 'cutgc-estudio', 'private': True, 'engines': {'node': '24.x'},
     }, indent=2) + '\n', encoding='utf-8')
     if entrega:
+        copiar(Path('scripts/compilar_entrega_vercel.sh'), destino)
         carpeta = destino / 'release-native'
         carpeta.mkdir()
+        paquetes = []
         manifiesto = json.loads((entrega / 'binarios.json').read_text(encoding='utf-8'))
         for sistema, sufijo in (('android', '.apk'), ('windows', '.zip')):
             nombre = manifiesto[sistema]['nombre']
@@ -101,11 +120,15 @@ def preparar(destino: Path, entrega: Path | None) -> None:
                 if (hashlib.sha256(paquete.read(indice)).hexdigest() != manifiesto['index_html_sha256']
                         or origen.get('origin') != manifiesto['origen']):
                     raise ValueError(f'El índice o el origen del instalador no coincide para {sistema}.')
+                if sistema == 'android':
+                    copiar_interfaz_apk(paquete, carpeta / 'ui')
             shutil.copyfile(fuente, carpeta / nombre)
+            paquetes.append((carpeta / nombre, indice.removesuffix('index.html')))
+        comprobar(carpeta / 'ui', paquetes)
         shutil.copyfile(entrega / 'binarios.json', carpeta / 'binarios.json')
         ruta = destino / 'vercel.json'
         config = json.loads(ruta.read_text(encoding='utf-8'))
-        config['buildCommand'] = 'export CUTGC_VERCEL_RELEASE_DIR=release-native && ' + config['buildCommand']
+        config['buildCommand'] = 'bash scripts/compilar_entrega_vercel.sh'
         ruta.write_text(json.dumps(config, indent=2) + '\n', encoding='utf-8')
 
 
