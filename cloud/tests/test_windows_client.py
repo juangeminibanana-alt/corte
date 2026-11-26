@@ -164,6 +164,28 @@ class WindowsClientTests(unittest.TestCase):
         finally:
             servidor.detener()
 
+    def test_webview_entrega_foto_grande_solo_al_comentario_y_con_su_alcance(self):
+        sesion = GestorSesiones()
+        servidor = ServidorLocal(DespachadorNativo(self.client, Mock()), sesion, Mock(), Mock(), 0)
+        servidor.iniciar()
+        self.addCleanup(servidor.detener)
+        ruta = '/api/comunidad/comentarios/hilos/.ticket.test/mensajes'
+        datos = codificar({'comentario_id': 'padre', 'imagen': {'mime': 'image/jpeg', 'base64': 'A' * 350_000}})
+        self.transport.pedir.side_effect = None
+        self.transport.pedir.return_value = respuesta({'ok': True})
+        headers = {'Content-Type': 'application/json', 'X-CH-Hub': '1',
+                   'Origin': f'http://127.0.0.1:{servidor.puerto}', 'Cookie': 'ch_s=' + sesion.nueva_sesion()}
+        for recurso, alcance, status in [(ruta, 'f'*64, 413), (ruta + '/foto', '', 409), (ruta + '/foto', 'f'*64, 200)]:
+            with contextlib.closing(http.client.HTTPConnection('127.0.0.1', servidor.puerto, timeout=10)) as conn:
+                conn.request('POST', recurso, datos, {**headers, 'X-Corte-Cache-Scope': alcance})
+                with conn.getresponse() as result:
+                    self.assertEqual(result.status, status)
+                    result.read()
+        self.transport.pedir.assert_called_once()
+        args, kw = self.transport.pedir.call_args
+        self.assertEqual(args[2], datos)
+        self.assertEqual(kw, {'scope': 'f'*64})
+
     def test_preferencia_compartida_y_aviso_solo_acusado_despues_de_mostrar(self):
         scope = 'a' * 64
         self.transport.pedir.side_effect = [respuesta({'cache_scope': scope}), respuesta({'enabled': True})]
@@ -392,13 +414,13 @@ class WindowsClientTests(unittest.TestCase):
         self.assertEqual(json.loads(respuesta_ia.cuerpo), {'planes': []})
         self.assertEqual(self.transport.pedir.call_args.kwargs['scope'], scope)
 
-    def test_portada_de_comunidad_pasa_el_ticket_sin_abrir_los_hilos_sin_alcance(self):
+    def test_imagenes_de_comunidad_pasan_el_ticket_sin_abrir_los_hilos_sin_alcance(self):
         despachador = DespachadorNativo(self.client, Mock())
-        ruta = '/api/comunidad/videos/.opaque.signed/portada'
         self.transport.pedir.side_effect = None
         self.transport.pedir.return_value = respuesta({'ok': True})
-        self.assertEqual(despachador.despachar('GET', ruta, '', {}, b'', CTX_UI).status, 200)
-        self.assertIn(ruta, self.transport.pedir.call_args.args)
+        for ruta in ['/api/comunidad/videos/.opaque.signed/portada', '/api/comunidad/imagenes/.opaque.signed']:
+            self.assertEqual(despachador.despachar('GET', ruta, '', {}, b'', CTX_UI).status, 200)
+            self.assertIn(ruta, self.transport.pedir.call_args.args)
         self.transport.pedir.reset_mock()
         self.assertEqual(despachador.despachar('GET', '/api/comunidad/comentarios/hilos',
                                                '', {}, b'', CTX_UI).status, 409)

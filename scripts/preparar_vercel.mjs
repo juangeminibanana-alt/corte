@@ -31,6 +31,7 @@ const routes = [
   { src: '/(.*)', headers, continue: true },
   { src: '^/(?:api/cutgc|cutgc-upload)/?$', status: 404 },
   { src: '^/api/(?:publicaciones/shop/archivo|cloud/import|ia/codex/(?:completar|importar))$', methods: ['POST'], middlewarePath: 'cutgc-upload', continue: true },
+  { src: '^/api/comunidad/comentarios/hilos/[A-Za-z0-9._~-]{1,900}/mensajes/foto$', methods: ['POST'], middlewarePath: 'cutgc-upload', continue: true },
   { src: '^/api/publicaciones/shop/archivo/[a-f0-9]{40}/partes/[0-9]+$', methods: ['PUT'], middlewarePath: 'cutgc-upload', continue: true },
   // dest selecciona la función. request.path le entrega la ruta de negocio; la query del visitante sigue intacta.
   {

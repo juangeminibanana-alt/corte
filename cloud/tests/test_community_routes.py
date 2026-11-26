@@ -1,5 +1,7 @@
 """Acceso real por HTTP con tokens sintéticos y dobles de las APIs externas."""
 import os
+import base64
+from io import BytesIO
 import time
 import unittest
 from pathlib import Path
@@ -9,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from cloud.tests import test_native_auth
 from creatorhub.errores import ErrorDominio
 from creatorhub.interfaces import RespuestaImagen
+from PIL import Image
 
 
 class CommunityRoutesTests(unittest.TestCase):
@@ -164,6 +167,81 @@ class CommunityRoutesTests(unittest.TestCase):
             cached.assert_called_once_with('v', '101', None, 'md', solo_cache=True)
             lookup.assert_not_called()
             remote.assert_not_called()
+
+    def test_fotos_en_hilo_y_respuestas_revalidan_sesion_permiso_y_cuenta(self):
+        self.business_exchange(['video.list', 'comment.list'])
+        canales = self.api('estado').json['canales']
+        self.assertFalse(canales['comentarios']['responder_imagen'])
+        self.assertNotIn('responder_imagen', canales['directos'])
+        cdn = 'https://p16-sign-va.tiktokcdn.com/foto.png?signature=privada'
+        def listado(items):
+            return dict(items=items, cursor=None)
+        with (patch.object(self.business, 'videos', return_value=listado([{'id': 'v'}])),
+              patch.object(self.business, 'comments', return_value=listado([
+                  {'id': 'c', 'tipo': 'IMAGE', 'image_url': cdn},
+                  {'id': 'externa', 'tipo': 'IMAGE', 'image_url': 'https://example.test/foto.png'}])),
+              patch.object(self.business, 'replies', return_value=listado([{'id': 'r', 'tipo': 'IMAGE', 'image_url': cdn}])),
+              patch('cloud.community_routes.comment_image_response', return_value=b'synthetic') as download):
+            video = self.api('comentarios/hilos').json['items'][0]['id']
+            path = 'comentarios/hilos/' + video + '/mensajes'
+            comments = self.api(path)
+            self.assertNotIn('signature', comments.text)
+            comment, external = comments.json['items']
+            self.assertNotIn('imagen_url', external)
+            reply, = self.api(path + '?comentario_id=' + comment['id']).json['items']
+            self.assertNotEqual(comment['imagen_url'], reply['imagen_url'])
+            for item in (comment, reply):
+                url = item['imagen_url']
+                self.assertEqual(self.web.client.get(url, base_url=self.web.base).status_code, 401)
+                self.assertEqual(self.web.owner.get(url, base_url=self.web.base).data, b'synthetic')
+                self.assertEqual(self.web.owner.get(url, base_url=self.web.base,
+                                 headers={'X-Corte-Cache-Scope': '1' * 64}).status_code, 409)
+            with (patch('cloud.community_routes.time.monotonic', return_value=1e20),
+                  patch.object(self.business, 'comment_image', return_value=cdn) as fresh):
+                self.assertEqual(self.web.owner.get(url, base_url=self.web.base).data, b'synthetic')
+                fresh.assert_called_once_with('private-access', 'social-account', 'v', 'r')
+            self.assertEqual(self.api(path + '/foto', {}).status_code, 403)
+            self.api('business/desconectar', {})
+            self.assertEqual(self.web.owner.get(url, base_url=self.web.base).status_code, 409)
+            self.assertEqual(download.call_count, 3)
+
+    def test_respuesta_foto_valida_destino_firma_y_reintento_sin_publicar_dos_veces(self):
+        self.business_exchange(['video.list', 'comment.list', 'comment.list.manage'])
+        self.assertTrue(self.api('estado').json['canales']['comentarios']['responder_imagen'])
+        image = BytesIO()
+        Image.new('RGB', (400, 500)).save(image, 'PNG', compress_level=0)
+        content = image.getvalue()
+        payload = {'imagen': {'mime': 'image/png', 'base64': base64.b64encode(content).decode()},
+                   'solicitud_id': '12345678-90ab-4abc-bcde-123456789abc'}
+        uploaded = {'image_uri': 'uri-privada', 'image_width': 400, 'image_height': 500}
+        with (patch.object(self.business, 'videos', return_value={'items': [{'id': 'v'}, {'id': 'otro'}]}),
+              patch.object(self.business, 'comments', return_value={'items': [{'id': 'p'}, {'id': 'q'}]}),
+              patch.object(self.business, 'upload_comment_image', return_value=uploaded) as upload,
+              patch.object(self.business, 'reply_with_image') as send):
+            v, other = self.api('comentarios/hilos').json['items']
+            path = 'comentarios/hilos/' + v['id'] + '/mensajes'
+            p, q = self.api(path).json['items']
+            payload['comentario_id'] = p['id']
+            self.assertEqual(self.api(path.replace(v['id'], other['id']) + '/foto', payload).status_code, 409)
+            self.assertEqual(self.api(path + '/foto', payload, client=self.web.client).status_code, 401)
+            self.assertEqual(self.api(path + '/foto', payload, **{'X-Corte-Cache-Scope': '1' * 64}).status_code, 409)
+            self.assertEqual(self.api(path + '/foto', {**payload, 'imagen': {'base64': 'QQ==', 'mime': 'image/png'}}).status_code, 422)
+            self.assertEqual(self.api(path + '/foto', {**payload, 'solicitud_id': ''}).status_code, 422)
+            upload.assert_not_called()
+            send.assert_not_called()
+            for _ in range(2):
+                self.assertEqual(self.api(path + '/foto', payload).json, {'ok': True})
+            send.assert_called_once_with('private-access', 'social-account', 'v', 'p', uploaded)
+            self.assertEqual(upload.call_args.args[2].datos, content)
+            self.assertEqual(self.api(path + '/foto', {**payload, 'comentario_id': q['id']}).status_code, 409)
+            self.assertEqual(upload.call_count, 1)
+            send.side_effect = ErrorDominio('envio_sin_confirmar', 'Revisa el hilo.', 503)
+            second = {**payload, 'solicitud_id': 'abcdef00-abcd-4def-9abc-abcdef012345'}
+            for _ in range(2):
+                response = self.api(path + '/foto', second)
+                self.assertEqual(response.json['error']['codigo'], 'envio_sin_confirmar')
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(upload.call_count, 2)
 
     def test_tienda_y_cambio_invalidan_hilos(self):
         cb = self.connect('shop')

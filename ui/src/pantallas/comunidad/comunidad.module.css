@@ -50,6 +50,15 @@
 .cita { margin: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-control); overflow-wrap: anywhere; }
 .formulario { padding-top: var(--space-3); }
 .campos { padding: 0; margin: 0; border: 0; }
+.accionesRespuesta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.fotoComentario {
+  display: block; justify-self: start; width: fit-content; max-width: 100%; padding: 0; margin-block: var(--space-1);
+  border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; cursor: zoom-in; background: var(--surface-2);
+}
+.fotoComentario:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.fotoComentario img, .fotoPrevia { display: block; max-width: min(100%, 20rem); max-height: 17rem; object-fit: contain; }
+.fotoPrevia { border-radius: var(--radius-sm); }
+.fotoAmpliada { display: block; margin-inline: auto; max-width: 100%; max-height: 75dvh; object-fit: contain; }
 .campos label { display: grid; gap: var(--space-1); font-weight: var(--weight-semibold); min-width: 0; }
 .campos input, .campos select {
   font: inherit; color: var(--text-1); background: var(--surface-1); min-height: 44px; width: 100%;

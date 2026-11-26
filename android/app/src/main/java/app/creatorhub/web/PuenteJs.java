@@ -327,7 +327,9 @@ public final class PuenteJs {
                 try {
                     byte[] b = (cuerpo == null || cuerpo.isEmpty() ? "{}" : cuerpo).getBytes(StandardCharsets.UTF_8);
                     ClienteHub.Peticion peticion = new ClienteHub.Peticion(metodo, "/lan/v1" + ruta).cuerpo(b);
-                    if ("POST".equals(metodo) && ("/api/ia/planes".equals(ruta) || ruta.startsWith("/api/ia/chats/"))) {
+                    if ("POST".equals(metodo) && ruta.startsWith("/api/comunidad/comentarios/hilos/") && ruta.endsWith("/mensajes/foto")) {
+                        peticion.lectura(55_000);
+                    } else if ("POST".equals(metodo) && ("/api/ia/planes".equals(ruta) || ruta.startsWith("/api/ia/chats/"))) {
                         peticion.lectura(45_000);
                     }
                     if (scope != null) peticion.cabecera("X-Corte-Cache-Scope", scope);

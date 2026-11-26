@@ -440,8 +440,11 @@ class Manejador(http.server.BaseHTTPRequestHandler):
             return
         limite = config.MAX_CUERPO_BYTES
         if getattr(srv.despachador, 'cliente_windows', False) is True:
-            from ..plataforma.windows.carga_video import limite_archivo
-            limite = limite_archivo(metodo, ruta) or limite
+            from ..plataforma.windows.carga_video import limite_archivo, MAX_JSON_FOTO, RUTA_FOTO_COMENTARIO
+            if metodo == 'POST' and RUTA_FOTO_COMENTARIO.fullmatch(ruta):
+                limite = MAX_JSON_FOTO
+            else:
+                limite = limite_archivo(metodo, ruta) or limite
         cuerpo = self._leer_cuerpo(limite)
         if cuerpo is None:
             return

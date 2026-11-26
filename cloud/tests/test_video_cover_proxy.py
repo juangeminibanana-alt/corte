@@ -32,3 +32,22 @@ class VideoCoverTest(TestCase):
                 with self.assertRaises(ErrorDominio):
                     covers.image_response('https://p16.tiktokcdn.com/missing.jpg')
             self.assertEqual(download.call_count, 2)
+
+    def test_comment_photo_keeps_detail_orientation_and_removes_metadata(self):
+        original = BytesIO()
+        with Image.new('RGB', (1300, 760)) as picture:
+            exif = Image.Exif()
+            exif[274] = 6
+            exif[315] = 'synthetic author'
+            picture.save(original, 'JPEG', exif=exif)
+        with patch.object(covers, '_download_comment', return_value=original.getvalue()):
+            res = covers.comment_image_response('https://p16.tiktokcdn.com/photo.jpg')
+        self.assertEqual(res.mimetype, 'image/webp')
+        self.assertIn('no-store', res.headers['Cache-Control'])
+        self.assertNotIn(b'synthetic author', res.data)
+        with Image.open(BytesIO(res.data)) as delivered:
+            self.assertEqual(delivered.size, (760, 1300))
+        with patch.object(covers, '_download_comment', return_value=b'not an image'):
+            with self.assertRaises(ErrorDominio) as failure:
+                covers.comment_image_response('https://p16.tiktokcdn.com/photo.jpg')
+            self.assertEqual(failure.exception.http, 404)

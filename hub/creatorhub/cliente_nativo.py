@@ -31,9 +31,11 @@ from .interfaces import CTX_UI, RespuestaHttp
 from .origen_servicio import HISTORICO, ORIGEN
 from .plataforma.windows import actualizacion_flutter
 from .plataforma.windows.acceso_google import AccesoGoogleWindows, abrir_edge
+from .plataforma.windows.carga_video import RUTA_FOTO_COMENTARIO
 
 MAX_RESPUESTA = 20 * 1024 * 1024
 MAX_LOTE = 224 * 1024
+IMAGEN_COMUNIDAD = re.compile(r'/api/comunidad/(?:videos/[A-Za-z0-9._~-]{1,900}/portada|imagenes/[A-Za-z0-9._~-]{1,900})')
 _log = logging.getLogger('creatorhub.cliente_nativo')
 
 
@@ -122,9 +124,11 @@ class HttpsCorte:
             try:
                 # TikTok puede tardar en confirmar un archivo o una parte de 10 MiB.
                 espera = 300 if tipo != 'application/json' else 12
-                if (metodo == 'GET' and u.path.startswith(('/api/comunidad/videos/', '/api/tendencias/videos/'))
-                        and u.path.endswith('/portada')):
+                if metodo == 'GET' and (IMAGEN_COMUNIDAD.fullmatch(u.path) or
+                        (u.path.startswith('/api/tendencias/videos/') and u.path.endswith('/portada'))):
                     espera = 30
+                if metodo == 'POST' and RUTA_FOTO_COMENTARIO.fullmatch(u.path):
+                    espera = 55
                 if metodo == 'POST' and (u.path == '/api/ia/planes' or u.path.startswith('/api/ia/chats/')):
                     espera = 45
                 if (metodo == 'POST' and u.path in ('/api/ia/codex/completar', '/api/ia/codex/importar')
@@ -920,7 +924,7 @@ class DespachadorNativo:
             completa = ruta + ('?' + consulta if consulta else '')
             if metodo == 'GET' and ruta.startswith('/api/tendencias/'):
                 return c.remoto(metodo, completa)
-            if metodo == 'GET' and re.fullmatch(r'/api/comunidad/videos/[A-Za-z0-9._~-]{1,900}/portada', ruta):
+            if metodo == 'GET' and IMAGEN_COMUNIDAD.fullmatch(ruta):
                 # El servidor valida el ticket de la imagen contra la cuenta de esta sesión nativa.
                 return c.remoto(metodo, completa)
             if ruta.startswith(('/api/ia/', '/api/comunidad/')):

@@ -5,6 +5,7 @@ import { fijarModoNube } from '../src/nube/entorno';
 import { fetchCorte } from '../src/nube/servicio';
 import { PantallaComunidad } from '../src/pantallas/comunidad/PantallaComunidad';
 import { AjustesComunidad } from '../src/pantallas/comunidad/AjustesComunidad';
+import * as fotos from '../src/pantallas/comunidad/fotoRespuesta';
 
 vi.mock('../src/nube/servicio', () => ({ fetchCorte: vi.fn() }));
 const red = vi.mocked(fetchCorte);
@@ -57,6 +58,7 @@ it('ordena videos con portada, conserva selección y borrador y actualiza solo e
   expect(lista.firstElementChild?.textContent).toContain('Playera azul');
   fireEvent.click(video);
   fireEvent.click(await screen.findByRole('button', { name: 'Responder a este comentario' }));
+  expect(screen.queryByRole('button', { name: 'Elegir foto' })).toBeNull();
   fireEvent.change(screen.getByLabelText('Respuesta pública'), { target: { value: 'Borrador en edición' } });
   const detalle = screen.getByRole('region', { name: 'Comentarios del video' });
   const releer = temporizadores.mock.calls.filter(([, ms]) => ms === 15_000).at(-1)?.[0];
@@ -213,4 +215,96 @@ it('permite elegir tienda y presenta la configuración solo al administrador', a
   fireEvent.click(screen.getByRole('button', { name: 'Usar esta tienda' }));
   await waitFor(() => expect(tienda).toBe('t1'));
   expect(screen.getByText('El administrador de CUTGC debe configurar esta integración.')).toBeTruthy();
+});
+
+it('muestra las fotos privadas del comentario y su respuesta y permite ampliarlas', async () => {
+  const foto = '/api/comunidad/imagenes/ticket-seguro';
+  servidor(ruta => {
+    if (ruta.endsWith('/hilos')) return json({ items: [elemento('v', 'Video con fotos')] });
+    if (ruta.endsWith('?comentario_id=c')) return json({ items: [{ ...elemento('r', 'Luz'), tipo: 'IMAGE', imagen_url: foto + '2' }] });
+    return json({ items: [
+      { ...elemento('c', 'Ana', 'Mira el color'), tipo: 'IMAGE', imagen_url: foto, respuestas: 1 },
+      { ...elemento('otro', 'Emi'), tipo: 'IMAGE', imagen_url: 'https://otra.example/foto' },
+    ] });
+  });
+  render(createElement(PantallaComunidad));
+  fireEvent.click(await screen.findByRole('button', { name: 'Video con fotos' }));
+  expect((await screen.findByAltText('Foto de Ana')).getAttribute('src')).toBe(foto);
+  expect(screen.getByText('Mira el color')).toBeTruthy();
+  expect(screen.getByText('Imagen del comentario no disponible.')).toBeTruthy();
+  expect(screen.queryByAltText('Foto de Emi')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Ampliar foto de Ana' }));
+  const dialogo = await screen.findByRole('dialog', { name: 'Foto de Ana' });
+  expect(within(dialogo).getByRole('img').getAttribute('src')).toBe(foto);
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ver respuestas (1)' }));
+  const anidada = await screen.findByRole('img', { name: 'Foto de Luz' });
+  expect(anidada.getAttribute('src')).toBe(foto + '2');
+  fireEvent.error(anidada);
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar foto' }));
+  expect(screen.getByAltText('Foto de Luz').getAttribute('src')).toBe(foto + '2');
+});
+
+it('conserva la foto por comentario y la clave de reintento, y publica foto sola tras confirmar', async () => {
+  const imagen = { mime: 'image/png', base64: 'YWJj', solicitudId: '6b73bfdd-15a6-40b2-9dcb-5c37728c29c8' };
+  vi.spyOn(fotos, 'prepararFoto').mockResolvedValue(imagen);
+  const archivo = new File(['abc'], 'prenda.png', { type: imagen.mime });
+  const envios: unknown[] = [];
+  const permisos = { ...estado, canales: { ...estado.canales, comentarios: { ...permiso, responder_imagen: true } } };
+  servidor((ruta, init) => {
+    if (ruta.endsWith('/hilos')) return json({ items: [elemento('v', 'Video con prenda')] });
+    if (ruta.endsWith('/mensajes/foto')) {
+      envios.push(JSON.parse(String(init.body)));
+      expect(init.method).toBe('POST');
+      expect(new Headers(init.headers).get('X-CH-Hub')).toBe('1');
+      return envios.length === 1 ? json({ error: { mensaje: 'No se pudo confirmar.' } }, 503) : json({ ok: true });
+    }
+    if (ruta.includes('?comentario_id=')) return json({ items: [] });
+    return json({ items: [elemento('uno', 'Quien pregunta', '¿De qué color?'), elemento('dos', 'Otro', '¿Qué talla?')] });
+  }, permisos);
+  render(createElement(PantallaComunidad));
+  fireEvent.click(await screen.findByRole('button', { name: 'Video con prenda' }));
+  const abrir = (texto: string) => fireEvent.click(within(screen.getByText(texto).closest('li')!).getByRole('button', { name: 'Responder a este comentario' }));
+  await screen.findByText('¿De qué color?');
+  abrir('¿De qué color?');
+  fireEvent.change(screen.getByLabelText('Respuesta pública'), { target: { value: 'Texto que quiero conservar' } });
+  const elegir = () => fireEvent.change(screen.getByLabelText('Foto para la respuesta'), { target: { files: [archivo] } });
+  elegir();
+  await screen.findByAltText('Vista previa de tu respuesta con foto');
+  expect(envios).toHaveLength(0);
+  expect(screen.queryByLabelText('Respuesta pública')).toBeNull();
+  abrir('¿Qué talla?');
+  expect(screen.queryByAltText('Vista previa de tu respuesta con foto')).toBeNull();
+  abrir('¿De qué color?');
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar foto' }));
+  expect((screen.getByLabelText('Respuesta pública') as HTMLTextAreaElement).value).toBe('Texto que quiero conservar');
+  elegir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Publicar foto' }));
+  await screen.findByRole('alert');
+  expect(screen.getByAltText('Vista previa de tu respuesta con foto')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar foto' }));
+  await screen.findByText('Foto publicada.');
+  expect(envios).toEqual(Array(2).fill({ comentario_id: 'uno', solicitud_id: imagen.solicitudId,
+    imagen: { mime: imagen.mime, base64: imagen.base64 } }));
+  abrir('¿De qué color?');
+  expect((screen.getByLabelText('Respuesta pública') as HTMLTextAreaElement).value).toBe('Texto que quiero conservar');
+  elegir();
+  await screen.findByAltText('Vista previa de tu respuesta con foto');
+  fireEvent(window, new Event('cutgc:comunidad-cuenta'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Video con prenda' }));
+  await screen.findByText('¿De qué color?');
+  abrir('¿De qué color?');
+  expect(screen.queryByAltText('Vista previa de tu respuesta con foto')).toBeNull();
+  expect((screen.getByLabelText('Respuesta pública') as HTMLTextAreaElement).value).toBe('');
+});
+
+it('ajusta fotos de cámara sin deformarlas y detecta entradas que TikTok rechaza', async () => {
+  expect(fotos.dimensionesFoto(3000, 4000)).toEqual({ ancho: 1080, alto: 1440 });
+  expect(fotos.dimensionesFoto(4000, 3000)).toEqual({ ancho: 1440, alto: 1080 });
+  expect(fotos.dimensionesFoto(1920, 360)).toEqual({ ancho: 1920, alto: 360 });
+  expect(() => fotos.dimensionesFoto(128, 720)).toThrow(/360/);
+  expect(() => fotos.dimensionesFoto(4096, 360)).toThrow(/panorámica/);
+  const preparar = (f: File) => fotos.prepararFoto(f, new AbortController().signal);
+  await expect(preparar(new File(['a'], 'foto.svg', { type: 'image/svg+xml' }))).rejects.toThrow(/JPG/);
+  await expect(preparar(new File([], 'foto.png', { type: 'image/png' }))).rejects.toThrow(/vacío/);
 });

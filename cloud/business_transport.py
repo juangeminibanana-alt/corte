@@ -6,6 +6,7 @@ from email.utils import parsedate_to_datetime
 import http.client
 import json
 import math
+import secrets
 from urllib.parse import urlencode
 
 from creatorhub.errores import ErrorDominio
@@ -52,13 +53,23 @@ class BusinessTransport:
         self._transport = transport
 
     def _call(self, path: str, params: dict, *, token: str | None = None,
-              post: bool = False, write: bool = False) -> dict:
+              post: bool = False, write: bool = False, image_file: tuple[str, bytes] | None = None) -> dict:
         headers = {'Accept': 'application/json'}
         if token is not None:
             headers['Access-Token'] = token
         body = None
         resource = _BASE + path
-        if post:
+        if image_file is not None:
+            mime, image = image_file
+            boundary = secrets.token_hex(24)
+            extension = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[mime]
+            headers['Content-Type'] = f'multipart/form-data; boundary={boundary}'
+            # Los únicos campos admitidos por esta operación son business_id e image_file.
+            body = (f'--{boundary}\r\nContent-Disposition: form-data; name="business_id"\r\n\r\n'
+                    f'{params["business_id"]}\r\n--{boundary}\r\n'
+                    f'Content-Disposition: form-data; name="image_file"; filename="foto.{extension}"\r\n'
+                    f'Content-Type: {mime}\r\n\r\n').encode('utf-8') + image + f'\r\n--{boundary}--\r\n'.encode()
+        elif post:
             headers['Content-Type'] = 'application/json'
             body = json.dumps(params).encode('utf-8')
         else:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -16,11 +17,13 @@ from flask import Blueprint, Response, g, jsonify, request, send_file
 from itsdangerous import BadData, URLSafeSerializer
 
 from creatorhub.errores import ErrorDominio
+from creatorhub.imagenes.claves import url_permitida
 from creatorhub.nube import BovedaNube
 from creatorhub.pagina_estado import pagina_estado
 from cloud.community_business import BusinessClient
+from cloud import community_images
 from cloud.community_shop import CUSTOMER_SCOPE, SHOP_SCOPES, ShopProvider
-from cloud.video_cover_proxy import image_response
+from cloud.video_cover_proxy import comment_image_response, image_response
 
 
 CALLBACKS = {'business': '/oauth/comunidad/business/', 'shop': '/oauth/comunidad/shop'}
@@ -123,6 +126,7 @@ def install_community(app, hub, public_url, scopes_for, is_operator):
     def status(vault):
         stored = vault.leer()
         channels = {key: _rights(key, stored.get(name, {})) for key, name in CHANNELS.items()}
+        channels['comentarios']['responder_imagen'] = channels['comentarios']['responder']
         providers = {}
         for name, path in CALLBACKS.items():
             data = stored.get(name, {})
@@ -260,11 +264,13 @@ def install_community(app, hub, public_url, scopes_for, is_operator):
         except (BadData, ValueError, TypeError):
             raise ErrorDominio('cuenta_cambio_sin_aplicar', 'Actualiza la bandeja antes de continuar.', 409) from None
 
-    def remember_cover(ticket, url):
+    def remember_image(ticket, url):
         if not isinstance(url, str) or len(url) > 8192 or not url.startswith(('https://', 'http://')):
             return None
         # TikTok can still return an HTTP URL. The proxy only uses verified HTTPS CDNs.
         url = 'https://' + url.split('://', 1)[1]
+        if not url_permitida(url):
+            return None
         covers[ticket] = (time.monotonic() + 900, url)
         covers.move_to_end(ticket)
         if len(covers) > 2048:
@@ -297,10 +303,45 @@ def install_community(app, hub, public_url, scopes_for, is_operator):
                 url = entry[1]
             else:
                 grant = data['grant']
-                url = remember_cover(ticket, business.video_cover(grant['access_token'], grant['open_id'], video_id))
+                url = remember_image(ticket, business.video_cover(grant['access_token'], grant['open_id'], video_id))
         if not url:
             raise ErrorDominio('sin_portada', 'TikTok no ofrece una portada para este video.', 404)
         return image_response(url)
+
+    @bp.get('/api/comunidad/imagenes/<ticket>')
+    def comment_image(ticket):
+        with space('business', image=True) as (scope, vault):
+            data = usable(vault, 'business')
+            if not _rights('comentarios', data)['leer']:
+                raise ErrorDominio('sin_permiso_tiktok', 'Conecta la cuenta con permiso para leer comentarios.', 403)
+            video, comment = json.loads(unpack(ticket, [scope, data['binding'], 'imagen_comentario']))
+            entry = covers.get(ticket)
+            if entry and entry[0] > time.monotonic():
+                url = entry[1]
+            else:
+                grant = data['grant']
+                url = remember_image(ticket, business.comment_image(grant['access_token'], grant['open_id'], video, comment))
+        if not url:
+            raise ErrorDominio('imagen_no_disponible', 'La foto del comentario ya no está disponible.', 404)
+        return comment_image_response(url)
+
+    @bp.post('/api/comunidad/comentarios/hilos/<thread>/mensajes/foto')
+    def reply_photo(thread):
+        with space('business') as (scope, vault):
+            data = usable(vault, 'business')
+            if not _rights('comentarios', data)['responder']:
+                raise ErrorDominio('sin_permiso_tiktok', 'Conecta la cuenta con permiso para responder comentarios.', 403)
+            context = [scope, data['binding'], 'comentarios']
+            video = unpack(thread, context)
+            body = _body('comentario_id', 'solicitud_id', 'imagen')
+            parent = unpack(body['comentario_id'], [*context, video])
+            attempt, image = community_images.image_request(body)
+            args = (data['grant']['access_token'], data['grant']['open_id'])
+            community_images.publish_once(Path(hub.rutas.secretos) / 'comunidad-envios-foto.sqlite',
+                                          data['binding'], scope, attempt, video, parent, image,
+                                          lambda: business.upload_comment_image(*args, image),
+                                          lambda uploaded: business.reply_with_image(*args, video, parent, uploaded))
+        return jsonify(ok=True)
 
     @bp.get('/api/comunidad/<channel>/hilos', defaults={'thread': None})
     @bp.route('/api/comunidad/<channel>/hilos/<thread>/mensajes', methods=['GET', 'POST'])
@@ -353,9 +394,14 @@ def install_community(app, hub, public_url, scopes_for, is_operator):
                 item['id'] = sign.dumps([message_context if thread else context, str(item['id'])])
                 if channel == 'comentarios' and not thread:
                     ticket = item['id']
-                    url = remember_cover(ticket, row.get('thumbnail_url'))
+                    url = remember_image(ticket, row.get('thumbnail_url'))
                     available = url or isinstance(hub.imagenes.ruta_original('v', str(row['id'])), str)
                     item['portada_url'] = f'/api/comunidad/videos/{ticket}/portada' if available else None
+                elif channel == 'comentarios' and row.get('image_url'):
+                    ref = json.dumps([thread_id, str(row['id'])], separators=(',', ':'))
+                    ticket = sign.dumps([[scope, data['binding'], 'imagen_comentario'], ref])
+                    if remember_image(ticket, row['image_url']):
+                        item['imagen_url'] = f'/api/comunidad/imagenes/{ticket}'
                 item['titulo'] = item.get('titulo') or item.get('autor') or ''
                 item.setdefault('texto', '')
                 items.append(item)

@@ -2,6 +2,7 @@
 const rutasPost = new Set(['/api/publicaciones/shop/archivo', '/api/cloud/import',
   '/api/ia/codex/completar', '/api/ia/codex/importar']);
 const rutaParte = /^\/api\/publicaciones\/shop\/archivo\/[a-f0-9]{40}\/partes\/[0-9]+$/;
+const fotoComentario = /^\/api\/comunidad\/comentarios\/hilos\/[A-Za-z0-9._~-]{1,900}\/mensajes\/foto$/;
 const cabecerasCarga = ['accept', 'accept-language', 'authorization', 'content-type', 'content-length',
   'origin', 'x-ch-hub', 'x-corte-cache-scope', 'x-corte-expected-creator'];
 const cabecerasPrivadas = {'cache-control':'private, no-store', 'vercel-cdn-cache-control':'no-store',
@@ -60,7 +61,7 @@ function reescribir(destino, solicitud) {
 
 export async function dirigirCarga(request, env, consultar = fetch) {
   const url = new URL(request.url);
-  if (!(request.method === 'POST' && rutasPost.has(url.pathname) ||
+  if (!(request.method === 'POST' && (rutasPost.has(url.pathname) || fotoComentario.test(url.pathname)) ||
         request.method === 'PUT' && rutaParte.test(url.pathname))) {
     return fallo(404, 'no_encontrado', 'No encontramos esa ruta.');
   }

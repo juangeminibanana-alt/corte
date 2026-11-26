@@ -12,10 +12,11 @@ const imposible = () => { assert.fail('No se debía consultar al gestor.'); };
 const enviado = (r, k) => r.headers.get('x-middleware-request-' + k);
 const crear = (ruta, method = 'POST', headers = {}) => new Request(host + ruta, {method, headers});
 
-test('las cinco operaciones conservan método, ruta, query y longitud sin enviar el cuerpo al control', async () => {
+test('las cargas conservan método, ruta, query y longitud sin enviar el cuerpo al control', async () => {
   for (const [ruta, method] of [
     ['/api/cloud/import','POST'], ['/api/ia/codex/completar','POST'], ['/api/ia/codex/importar','POST'],
     ['/api/publicaciones/shop/archivo','POST'], [parte,'PUT'],
+    ['/api/comunidad/comentarios/hilos/.eJ0.prueba/mensajes/foto', 'POST'],
   ]) {
     const peticion = crear(ruta + '?r=a%2Fb&r=2', method, {'content-length':'5222222',
       cookie:'__session=autenticada; _vercel_jwt=privado; corte_session=segura; otro=x',

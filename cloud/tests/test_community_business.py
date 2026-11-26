@@ -2,7 +2,11 @@
 import json
 import sys
 import unittest
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +34,44 @@ class FakeTransport:
 
 
 class CommunityBusinessTest(unittest.TestCase):
+    def test_photo_upload_wire_and_reply_only_use_uploaded_image(self):
+        photo = SimpleNamespace(mime='image/webp', datos=b'synthetic-binary\0\xff')
+        transport = Mock(side_effect=[
+            (200, b'{"code":0,"data":{"image_uri":"uploaded123","width":720,"height":900}}'),
+            (200, b'{"code":0,"data":{"comment_id":"reply"}}'),
+        ])
+        api = BusinessClient(transport)
+        prepared = api.upload_comment_image('token', 'creator', photo)
+        self.assertEqual(api.reply_with_image('token', 'creator', 'video', 'parent', prepared), {'id': 'reply'})
+        method, url, headers, body = transport.call_args_list[0].args
+        self.assertEqual((method, url, headers['Access-Token']),
+                         ('POST', '/open_api/v1.3/business/comment/image/upload/', 'token'))
+        parsed = BytesParser(policy=policy.default).parsebytes(
+            f'Content-Type: {headers["Content-Type"]}\r\nMIME-Version: 1.0\r\n\r\n'.encode() + body)
+        fields = {part.get_param('name', header='content-disposition'): part for part in parsed.iter_parts()}
+        self.assertEqual(set(fields), {'business_id', 'image_file'})
+        self.assertEqual(fields['business_id'].get_payload(decode=True), b'creator')
+        attachment = fields['image_file']
+        self.assertEqual((attachment.get_content_type(), attachment.get_payload(decode=True)),
+                         ('image/webp', photo.datos))
+        method, url, headers, body = transport.call_args_list[1].args
+        self.assertEqual((method, url, headers['Content-Type']), ('POST', '/open_api/v1.3/business/comment/reply/create/', 'application/json'))
+        self.assertEqual(json.loads(body), {'business_id': 'creator', 'video_id': 'video', 'comment_id': 'parent',
+                                            'image_uri': 'uploaded123', 'image_width': 720, 'image_height': 900})
+        for bad in ({'width': 720, 'height': 900}, {'image_uri': 'id', 'width': True, 'height': 900}):
+            transport = Mock(return_value=(200, json.dumps({'code': 0, 'data': bad}).encode()))
+            with self.assertRaises(ErrorDominio):
+                BusinessClient(transport).upload_comment_image('token', 'creator', photo)
+            transport.assert_called_once()
+
+    def test_filtered_photo_resolution_uses_only_matching_comment_or_reply(self):
+        rows = {'comments': [{'comment_id': 'extra', 'image_url': 'not-ours'}, {'comment_id': 'child', 'image_url': 'ours'}]}
+        transport = FakeTransport(rows, rows)
+        client = BusinessClient(transport)
+        self.assertEqual(client.comment_image('token', 'creator', 'video', 'child'), 'ours')
+        self.assertIsNone(client.comment_image('token', 'creator', 'video', 'removed'))
+        self.assertEqual(json.loads(transport.calls[0][2]['comment_ids'][0]), ['child'])
+
     def test_retry_after_fecha_pasada_e_invalida(self):
         for valor, espera in [('Wed, 21 Oct 2015 07:28:00 GMT', 0), ('not-a-date', None), (None, None)]:
             with self.subTest(valor=valor):

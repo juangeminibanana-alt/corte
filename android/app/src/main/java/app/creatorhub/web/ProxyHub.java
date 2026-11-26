@@ -34,7 +34,8 @@ public final class ProxyHub {
     static final String FUENTE = "X-CH-Fuente";
     private static final String UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final Pattern IMAGEN_CHAT = Pattern.compile("/api/ia/chats/" + UUID + "/imagenes/" + UUID);
-    private static final Pattern PORTADA_COMUNIDAD = Pattern.compile("/api/comunidad/videos/[A-Za-z0-9._~-]{1,900}/portada");
+    private static final Pattern IMAGEN_COMUNIDAD = Pattern.compile(
+            "/api/comunidad/(?:videos/[A-Za-z0-9._~-]{1,900}/portada|imagenes/[A-Za-z0-9._~-]{1,900})");
     private final Nucleo n;
 
     public ProxyHub(Nucleo n) { this.n = n; }
@@ -94,13 +95,14 @@ public final class ProxyHub {
         if (!n.cliente.emparejado() || !n.cliente.conectado()) return sinConexion();
         try {
             ClienteHub.Peticion peticion = new ClienteHub.Peticion("GET", "/lan/v1" + rutaQuery);
-            if (PORTADA_COMUNIDAD.matcher(ruta).matches() ||
+            boolean imagenComunidad = IMAGEN_COMUNIDAD.matcher(ruta).matches();
+            if (imagenComunidad ||
                     (ruta.startsWith("/api/tendencias/videos/") && ruta.endsWith("/portada"))) {
                 peticion.lectura(30000);
             }
-            // Un <img> no añade cabeceras. El backend vincula el ticket de portada a esta cuenta.
+            // Un <img> no añade cabeceras. El backend vincula el ticket de la imagen a la sesión y al creador.
             if (IMAGEN_CHAT.matcher(ruta).matches() ||
-                    (ruta.startsWith("/api/comunidad/") && !PORTADA_COMUNIDAD.matcher(ruta).matches())) {
+                    (ruta.startsWith("/api/comunidad/") && !imagenComunidad)) {
                 String alcance = null;
                 for (Map.Entry<String, String> h : cabeceras.entrySet()) {
                     if (h.getKey().equalsIgnoreCase("X-Corte-Cache-Scope")) alcance = h.getValue();

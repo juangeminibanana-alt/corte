@@ -336,6 +336,9 @@ def create_app(settings: Settings | None = None, hub: Any = None, firebase: Any 
         if ensayo and not ensayo_acceso.ruta_permitida(request.method, request.path, request.endpoint == 'interface'):
             return error('solo_ensayo_acceso', 'Este entorno está reservado para comprobar el acceso.', 403)
         request.max_content_length = 20 * 1024 * 1024 if request.path == '/api/cloud/import' else 256 * 1024
+        if request.endpoint == 'comunidad.reply_photo':
+            from cloud.community_images import MAX_BODY
+            request.max_content_length = MAX_BODY
         carga_binaria = request.endpoint in ('archivo_video', 'parte_video')
         if carga_binaria:
             request.max_content_length = PARTE_MAX + (64 * 1024 if request.endpoint == 'archivo_video' else 0)

@@ -57,9 +57,11 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity implements Nucleo.Emisor, PuenteJs.Anfitrion {
     private static final int PEDIR_CAMARA = 41;
     private static final int PEDIR_NOTIFICACIONES = 42;
-    private static final int ELEGIR_JSON = 43;
+    private static final int ELEGIR_ARCHIVO = 43;
     private static final int PERMISO_VENTAS = 44;
-    private static final long TOPE_JSON = 20L * 1024 * 1024;
+    private static final long TOPE_DOCUMENTO = 20L * 1024 * 1024;
+    private static final String[] FORMATOS_FOTO = {"image/jpeg", "image/png", "image/webp"};
+    private enum TipoArchivo { JSON, VIDEO, FOTO }
     private static final int WEBVIEW_MINIMA = 111;      // target de Vite (04 §B.10)
     private static final Pattern RUTA_HASH = Pattern.compile("#/[A-Za-z0-9/_.~?=&%-]{0,200}");
 
@@ -83,7 +85,7 @@ public final class MainActivity extends Activity implements Nucleo.Emisor, Puent
     private WindowInsets ultimosInsets;
     private Object callbackAtras;    // OnBackInvokedCallback (API 33+), guardado como Object para API 26
     private ValueCallback<Uri[]> archivoPendiente;
-    private boolean pideVideo;
+    private TipoArchivo tipoArchivo = TipoArchivo.JSON;
     private volatile VideoElegido videoElegido;
     private Runnable continuarVentas;
     private AccesoGoogle accesoGoogle;
@@ -207,17 +209,17 @@ public final class MainActivity extends Activity implements Nucleo.Emisor, Puent
                 if (!ServidorAssets.esLocal(Uri.parse(urlActual)) || params.getMode() != FileChooserParams.MODE_OPEN) {
                     devolverArchivo(callback, null); return true;
                 }
-                pideVideo = false;
-                for (String tipo : params.getAcceptTypes()) {
-                    if (tipo != null && (tipo.contains("video/") || tipo.toLowerCase(Locale.ROOT).contains(".mp4"))) pideVideo = true;
-                }
-                if (pideVideo) videoElegido = null;
+                tipoArchivo = tipoSolicitado(params.getAcceptTypes());
+                if (tipoArchivo == TipoArchivo.VIDEO) videoElegido = null;
                 Intent selector = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType(pideVideo ? "video/*" : "*/*")
                         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                if (!pideVideo) selector.putExtra(Intent.EXTRA_MIME_TYPES,
-                        new String[] { "application/json", "text/json", "text/plain", "application/octet-stream" });
-                try { startActivityForResult(selector, ELEGIR_JSON); }
+                switch (tipoArchivo) {
+                    case VIDEO: selector.setType("video/*"); break;
+                    case FOTO: selector.setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES, FORMATOS_FOTO); break;
+                    default: selector.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,
+                            new String[] { "application/json", "text/json", "text/plain", "application/octet-stream" });
+                }
+                try { startActivityForResult(selector, ELEGIR_ARCHIVO); }
                 catch (ActivityNotFoundException e) { devolverArchivo(callback, null); }
                 return true;
             }
@@ -410,26 +412,28 @@ public final class MainActivity extends Activity implements Nucleo.Emisor, Puent
     @SuppressWarnings("deprecation")
     @Override protected void onActivityResult(int codigo, int resultado, Intent datos) {
         super.onActivityResult(codigo, resultado, datos);
-        if (codigo != ELEGIR_JSON || archivoPendiente == null) return;
+        if (codigo != ELEGIR_ARCHIVO || archivoPendiente == null) return;
         final ValueCallback<Uri[]> callback = archivoPendiente;
-        final boolean esVideo = pideVideo;
+        final TipoArchivo tipo = tipoArchivo;
         final Uri uri = resultado == RESULT_OK && datos != null ? datos.getData() : null;
         if (uri == null) { devolverArchivo(callback, null); return; }
         nucleo.io.execute(() -> {
             boolean valido = false;
             VideoElegido seleccionado = null;
             try {
-                if (esVideo) { seleccionado = VideoElegido.abrir(getContentResolver(), uri); valido = true; }
-                else valido = jsonPermitido(uri);
+                if (tipo == TipoArchivo.VIDEO) { seleccionado = VideoElegido.abrir(getContentResolver(), uri); valido = true; }
+                else valido = documentoPermitido(uri, tipo);
             } catch (IOException | RuntimeException e) { /* no se registra el archivo */ }
             final boolean aceptado = valido;
             final VideoElegido video = seleccionado;
             runOnUiThread(() -> {
                 if (archivoPendiente != callback) return;
-                if (esVideo) videoElegido = video;
+                if (tipo == TipoArchivo.VIDEO) videoElegido = video;
                 devolverArchivo(callback, aceptado && !isFinishing() ? new Uri[] { uri } : null);
                 if (!aceptado && !isFinishing()) android.widget.Toast.makeText(this,
-                        esVideo ? "Elige un video compatible de hasta 500 MiB." : "Elige un archivo JSON de hasta 20 MB.",
+                        tipo == TipoArchivo.VIDEO ? "Elige un video compatible de hasta 500 MiB."
+                        : tipo == TipoArchivo.FOTO ? "Elige una foto JPEG, PNG o WebP de hasta 20 MiB."
+                        : "Elige un archivo JSON de hasta 20 MB.",
                         android.widget.Toast.LENGTH_LONG).show();
             });
         });
@@ -441,22 +445,35 @@ public final class MainActivity extends Activity implements Nucleo.Emisor, Puent
         callback.onReceiveValue(archivos);
     }
 
-    private boolean jsonPermitido(Uri uri) throws IOException {
-        if (!"content".equals(uri.getScheme())) return false;
+    private static TipoArchivo tipoSolicitado(String[] tipos) {
+        for (String grupo : tipos) {
+            if (grupo == null) continue;
+            for (String valor : grupo.toLowerCase(Locale.ROOT).split(",")) {
+                String tipo = valor.trim();
+                if (tipo.startsWith("image/")) return TipoArchivo.FOTO;
+                if (tipo.startsWith("video/") || tipo.equals(".mp4")) return TipoArchivo.VIDEO;
+            }
+        }
+        return TipoArchivo.JSON;
+    }
+
+    private boolean documentoPermitido(Uri uri, TipoArchivo tipo) throws IOException {
+        if (!"content".equals(uri.getScheme()) || (getPackageName() + ".archivos").equals(uri.getAuthority())) return false;
+        if (tipo == TipoArchivo.FOTO && !java.util.Arrays.asList(FORMATOS_FOTO).contains(getContentResolver().getType(uri))) return false;
         String nombre = null;
         try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 int n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME), tam = c.getColumnIndex(OpenableColumns.SIZE);
                 if (n >= 0) nombre = c.getString(n);
-                if (tam >= 0 && !c.isNull(tam) && c.getLong(tam) > TOPE_JSON) return false;
+                if (tam >= 0 && !c.isNull(tam) && c.getLong(tam) > TOPE_DOCUMENTO) return false;
             }
         }
-        if (nombre == null || !nombre.toLowerCase(Locale.ROOT).endsWith(".json")) return false;
+        if (tipo == TipoArchivo.JSON && (nombre == null || !nombre.toLowerCase(Locale.ROOT).endsWith(".json"))) return false;
         // El proveedor puede omitir o falsear SIZE: comprobar el límite leyendo en bloques, sin guardar su contenido.
         try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) return false;
             byte[] buffer = new byte[8192]; long total = 0;
-            for (int n; (n = in.read(buffer)) != -1;) { total += n; if (total > TOPE_JSON) return false; }
+            for (int n; (n = in.read(buffer)) != -1;) { total += n; if (total > TOPE_DOCUMENTO) return false; }
         }
         return true;
     }

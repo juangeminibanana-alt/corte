@@ -1,5 +1,6 @@
 import { fetchCorte } from '../../nube/servicio';
 import { expirarSesionNube } from '../../nube/entorno';
+import type { FotoRespuesta } from './fotoRespuesta';
 
 export const CANALES = ['comentarios', 'directos', 'compradores'] as const;
 export type Canal = (typeof CANALES)[number];
@@ -8,12 +9,12 @@ export const NOMBRES: Record<Canal, string> = {
   comentarios: 'Comentarios de videos', directos: 'Mensajes directos', compradores: 'Chat de compradores',
 };
 export const PROVEEDORES = { business: 'TikTok for Business', shop: 'TikTok Shop' };
-export interface Permiso { conectado: boolean; leer: boolean; responder: boolean }
+export interface Permiso { conectado: boolean; leer: boolean; responder: boolean; responder_imagen?: boolean }
 export interface Conexion {
   conectado: boolean; configurado: boolean; puede_configurar: boolean; redirect_uri: string; requiere_tienda?: boolean;
 }
 export interface Estado { canales: Record<Canal, Permiso>; proveedores: Record<Proveedor, Conexion> }
-export interface Item { id: string; titulo: string; texto: string; portada_url?: string | null; respuestas?: number; comentarios?: number; propio?: boolean; puede_responder?: boolean; fecha?: number; tipo?: string }
+export interface Item { id: string; titulo: string; texto: string; portada_url?: string | null; imagen_url?: string | null; respuestas?: number; comentarios?: number; propio?: boolean; puede_responder?: boolean; fecha?: number; tipo?: string }
 export interface Pagina { items: Item[]; cursor: string | null }
 export interface Tienda { id: string; nombre: string; region: string }
 const objeto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -86,6 +87,13 @@ export async function cargarPagina(scope: string, ruta: string, cursor: string |
 
 export async function responder(scope: string, ruta: string, texto: string, comentario: string | null, signal: AbortSignal): Promise<void> {
   const r = await solicitar(ruta, signal, scope, { texto, ...(comentario ? { comentario_id: comentario } : {}) });
+  if (r.ok !== true) throw new Error('CUTGC no pudo confirmar el envío.');
+}
+
+export async function responderConFoto(scope: string, ruta: string, comentario: string, foto: FotoRespuesta, signal: AbortSignal) {
+  const r = await solicitar(ruta + '/foto', signal, scope, {
+    comentario_id: comentario, solicitud_id: foto.solicitudId, imagen: { mime: foto.mime, base64: foto.base64 },
+  });
   if (r.ok !== true) throw new Error('CUTGC no pudo confirmar el envío.');
 }
 

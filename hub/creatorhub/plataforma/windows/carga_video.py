@@ -1,7 +1,9 @@
-"""Límites de los dos cuerpos de video que el cliente Windows reenvía a CUTGC."""
+"""Límites de los archivos que el cliente Windows reenvía a CUTGC."""
 import re
 
 PARTE = 10 * 1024 * 1024
+RUTA_FOTO_COMENTARIO = re.compile(r'/api/comunidad/comentarios/hilos/[A-Za-z0-9._~-]{1,900}/mensajes/foto')
+MAX_JSON_FOTO = 6_680_000  # Cinco millones de bytes en base64, más los identificadores del comentario.
 
 
 def limite_archivo(metodo: str, ruta: str) -> int | None:

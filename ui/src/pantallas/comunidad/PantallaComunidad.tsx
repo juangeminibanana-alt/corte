@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { EnlaceRuta, Pantalla } from '@/app';
 import { AreaTexto, Boton, Chip, EncabezadoPantalla, Icono, Segmentado } from '@/componentes';
 import { EstadoCuenta } from './EstadoCuenta';
-import { mensajeError, NOMBRES, responder, rutaHilos, type Canal, type Estado, type Item } from './servicio';
+import { FotoComentario } from './FotoComentario';
+import { formatosFoto, prepararFoto, type FotoRespuesta } from './fotoRespuesta';
+import { mensajeError, NOMBRES, responder, responderConFoto, rutaHilos, type Canal, type Estado, type Item } from './servicio';
 import { usePagina } from './usePagina';
 import css from './comunidad.module.css';
 
@@ -25,9 +27,14 @@ function contenido(item: Item): string {
   return 'Consulta el contenido de este mensaje en TikTok.';
 }
 
-function Mensaje({ item }: { item: Item }) {
-  return <><div className={css.metaMensaje}><strong>{item.propio ? 'Tu cuenta' : item.titulo || 'Usuario de TikTok'}</strong>
-    {fecha(item) && <small>{fecha(item)}</small>}</div><p>{contenido(item)}</p></>;
+function Mensaje({ item, comentario = false }: { item: Item; comentario?: boolean }) {
+  const autor = item.propio ? 'Tu cuenta' : item.titulo || 'Usuario de TikTok';
+  const foto = comentario && typeof item.imagen_url === 'string' &&
+    /^\/api\/comunidad\/imagenes\/[\w.~-]+$/.test(item.imagen_url) && item.imagen_url;
+  return <><div className={css.metaMensaje}><strong>{autor}</strong>
+    {fecha(item) && <small>{fecha(item)}</small>}</div>{(item.texto || !foto) && <p>{comentario && item.tipo === 'IMAGE' && !item.texto
+      ? 'Imagen del comentario no disponible.' : contenido(item)}</p>}
+    {foto && <FotoComentario url={foto} autor={autor} />}</>;
 }
 
 type Orden = 'recientes' | 'antiguos' | 'comentarios';
@@ -68,49 +75,73 @@ function Respuestas({ scope, ruta, comentario, activa }: { scope: string; ruta: 
   const lista = usePagina(scope, ruta + '?' + new URLSearchParams({ comentario_id: comentario }), activa, 15);
   return <div className={css.cita}>
     <ul className={css.lista} aria-label="Respuestas al comentario">{ordenar(lista.items, 'antiguos').map(item => <li className={css.mensaje} key={item.id}>
-      <Mensaje item={item} />
+      <Mensaje item={item} comentario />
     </li>)}</ul>
     <PieLista lista={lista} vacio="Este comentario todavía no tiene respuestas." />
     {lista.reintento && <Actualizacion lista={lista} />}
   </div>;
 }
 
-interface Borrador { destino: Item | null; textos: Record<string, string> }
-function Conversacion({ scope, canal, hilo, permiteRespuesta, volver, activa, enfocar, borradores }: {
-  scope: string; canal: Canal; hilo: Item; permiteRespuesta: boolean; volver: () => void; activa: boolean;
+interface Borrador { destino: Item | null; textos: Record<string, string>; fotos: Record<string, FotoRespuesta> }
+function Conversacion({ scope, canal, hilo, permiteRespuesta, permiteFoto, volver, activa, enfocar, borradores }: {
+  scope: string; canal: Canal; hilo: Item; permiteRespuesta: boolean; permiteFoto: boolean; volver: () => void; activa: boolean;
   enfocar: boolean; borradores: Map<string, Borrador>;
 }) {
   const ruta = rutaHilos(canal, hilo.id);
   const lista = usePagina(scope, ruta, activa, 15);
-  const [borrador, setBorrador] = useState<Borrador>(() => borradores.get(hilo.id) ?? { destino: null, textos: {} });
+  const [borrador, setBorrador] = useState<Borrador>(() => borradores.get(hilo.id) ?? { destino: null, textos: {}, fotos: {} });
   const destino = borrador.destino;
   const clave = destino?.id ?? '';
   const texto = borrador.textos[clave] ?? '';
+  const foto = borrador.fotos[clave];
   const guardar = (nuevo: Borrador) => { borradores.set(hilo.id, nuevo); setBorrador(nuevo); };
   const setTexto = (valor: string) => guardar({ ...borrador, textos: { ...borrador.textos, [clave]: valor } });
   const [abierto, setAbierto] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [enviando, setEnviando] = useState(false);
+  const [preparando, setPreparando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const pendiente = useRef<AbortController | null>(null);
+  const preparacion = useRef<AbortController | null>(null);
+  const selector = useRef<HTMLInputElement>(null);
   const comentario = canal === 'comentarios';
   const titulo = useRef<HTMLHeadingElement>(null);
   const puedeEnviar = permiteRespuesta && (!comentario || Boolean(destino && lista.items.some(item =>
     item.id === destino.id && item.puede_responder !== false)));
   useEffect(() => { if (enfocar) titulo.current?.focus({ preventScroll: true }); }, [enfocar, hilo.id]);
-  useEffect(() => () => { pendiente.current?.abort(); }, []);
+  useEffect(() => () => { pendiente.current?.abort(); preparacion.current?.abort(); }, []);
+  const seleccionar = async (archivo: File) => {
+    if (preparacion.current || pendiente.current || !destino || !permiteFoto || !puedeEnviar) return;
+    const control = new AbortController();
+    preparacion.current = control;
+    setPreparando(true); setError(''); setAviso('');
+    try {
+      const nueva = await prepararFoto(archivo, control.signal);
+      if (!control.signal.aborted) guardar({ ...borrador, fotos: { ...borrador.fotos, [clave]: nueva } });
+    } catch (e) {
+      if (!control.signal.aborted) setError(mensajeError(e));
+    } finally {
+      if (!control.signal.aborted) { preparacion.current = null; setPreparando(false); }
+    }
+  };
+  const fotosRestantes = () => {
+    const otras = { ...borrador.fotos };
+    delete otras[clave];
+    return otras;
+  };
   const enviar = async () => {
     const contenido = texto.trim();
-    if (pendiente.current || !contenido || !puedeEnviar) return;
+    if (pendiente.current || preparacion.current || !puedeEnviar || (foto ? !permiteFoto || !destino : !contenido)) return;
     const control = new AbortController();
     pendiente.current = control;
     setEnviando(true); setError(''); setAviso('');
     try {
-      await responder(scope, ruta, contenido, destino?.id ?? null, control.signal);
+      if (foto && destino) await responderConFoto(scope, ruta, destino.id, foto, control.signal);
+      else await responder(scope, ruta, contenido, destino?.id ?? null, control.signal);
       if (control.signal.aborted) return;
-      guardar({ destino: null, textos: { ...borrador.textos, [clave]: '' } });
-      setAviso(comentario ? 'Respuesta publicada.' : 'Mensaje enviado.');
+      guardar({ destino: null, textos: foto ? borrador.textos : { ...borrador.textos, [clave]: '' }, fotos: fotosRestantes() });
+      setAviso(foto ? 'Foto publicada.' : comentario ? 'Respuesta publicada.' : 'Mensaje enviado.');
       if (comentario && destino) { setAbierto(destino.id); setRevision(n => n + 1); }
       await lista.cargar(false, true);
     } catch (e) {
@@ -129,11 +160,11 @@ function Conversacion({ scope, canal, hilo, permiteRespuesta, volver, activa, en
     <div className={css.cabecera}><h3>{comentario ? 'Comentarios del video' : 'Mensajes'}</h3><Actualizacion lista={lista} /></div>
     <ul className={comentario ? css.lista : css.chat}>{ordenar(lista.items, comentario ? 'recientes' : 'antiguos').map(item => <li key={item.id}
       className={comentario ? css.mensaje : css.burbuja} data-propio={item.propio || undefined}>
-      <Mensaje item={item} />
+      <Mensaje item={item} comentario={comentario} />
       {comentario && ((item.respuestas ?? 0) > 0 || abierto === item.id) && <button type="button" className={css.enlace} aria-expanded={abierto === item.id}
         onClick={() => setAbierto(abierto === item.id ? null : item.id)}>{abierto === item.id ? 'Ocultar respuestas' : 'Ver respuestas (' + item.respuestas + ')'}</button>}
       {abierto === item.id && <Respuestas key={revision} {...{ scope, ruta, activa }} comentario={item.id} />}
-      {comentario && permiteRespuesta && item.puede_responder !== false && <button className={css.enlace} type="button" disabled={enviando}
+      {comentario && permiteRespuesta && item.puede_responder !== false && <button className={css.enlace} type="button" disabled={enviando || preparando}
         aria-pressed={destino?.id === item.id} onClick={() => { guardar({ ...borrador, destino: item }); setAviso(''); setError(''); }}>
         {destino?.id === item.id ? 'Comentario seleccionado' : 'Responder a este comentario'}
       </button>}
@@ -143,18 +174,27 @@ function Conversacion({ scope, canal, hilo, permiteRespuesta, volver, activa, en
     {error && <p role="alert">{error}</p>}
     {!permiteRespuesta ? <p>Solo lectura. <EnlaceRuta a="/ajustes/comunidad">Revisar permisos de respuesta</EnlaceRuta></p> :
       (!comentario || destino) && <form className={css.formulario} onSubmit={e => { e.preventDefault(); void enviar(); }}>
-        {destino && <blockquote className={css.cita}><Mensaje item={destino} /></blockquote>}
-        <fieldset disabled={enviando} className={css.campos}>
-          <AreaTexto etiqueta={comentario ? 'Respuesta pública' : 'Mensaje privado'} valor={texto} alCambiar={setTexto} filas={3} />
-          <div><Boton tipo="submit" variante="primario" deshabilitado={!puedeEnviar || !texto.trim() || enviando} cargando={enviando}>
-            {comentario ? 'Publicar respuesta' : 'Enviar mensaje'}
-          </Boton></div>
+        {destino && <blockquote className={css.cita}><Mensaje item={lista.items.find(item => item.id === destino.id) ?? destino} comentario /></blockquote>}
+        <fieldset disabled={enviando || preparando} className={css.campos}>
+          {foto ? <><img className={css.fotoPrevia} src={`data:${foto.mime};base64,${foto.base64}`} alt="Vista previa de tu respuesta con foto" />
+            {texto && <p>Tu texto queda guardado para otra respuesta.</p>}</>
+            : <AreaTexto etiqueta={comentario ? 'Respuesta pública' : 'Mensaje privado'} valor={texto} alCambiar={setTexto} filas={3} />}
+          {comentario && permiteFoto && <input type="file" ref={selector} hidden aria-label="Foto para la respuesta" accept={formatosFoto.join(',')}
+            onChange={e => { const archivo = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (archivo) void seleccionar(archivo); }} />}
+          {preparando && <p role="status">Preparando foto…</p>}
+          <div className={css.accionesRespuesta}>
+            {comentario && permiteFoto && !foto && <Boton icono="Image" alPulsar={() => selector.current?.click()}>Elegir foto</Boton>}
+            {foto && <Boton alPulsar={() => { guardar({ ...borrador, fotos: fotosRestantes() }); setError(''); }}>Quitar foto</Boton>}
+            <Boton tipo="submit" variante="primario" deshabilitado={!puedeEnviar || (foto ? !permiteFoto : !texto.trim()) || enviando || preparando} cargando={enviando}>
+              {foto ? 'Publicar foto' : comentario ? 'Publicar respuesta' : 'Enviar mensaje'}
+            </Boton>
+          </div>
         </fieldset>
       </form>}
   </section>;
 }
 
-function Hilos({ scope, canal, permiteRespuesta, activa }: { scope: string; canal: Canal; permiteRespuesta: boolean; activa: boolean }) {
+function Hilos({ scope, canal, permiteRespuesta, permiteFoto, activa }: { scope: string; canal: Canal; permiteRespuesta: boolean; permiteFoto: boolean; activa: boolean }) {
   const [hilo, setHilo] = useState<Item | null>(null);
   const primeraLista = useRef(true);
   const [enfocar, setEnfocar] = useState(false);
@@ -208,7 +248,7 @@ function Hilos({ scope, canal, permiteRespuesta, activa }: { scope: string; cana
     </li>)}</ul>
     <PieLista lista={lista} vacio={comentario ? 'Todavía no hay videos en esta cuenta.' : 'Todavía no hay conversaciones en este canal.'} />
   </section>}
-  {seleccionado && <Conversacion key={seleccionado.id} {...{ scope, canal, volver, activa, enfocar }} hilo={seleccionado} borradores={borradores.current}
+  {seleccionado && <Conversacion key={seleccionado.id} {...{ scope, canal, volver, activa, enfocar, permiteFoto }} hilo={seleccionado} borradores={borradores.current}
     permiteRespuesta={permiteRespuesta && seleccionado.puede_responder !== false} />}
   </div>;
 }
@@ -219,7 +259,8 @@ function Bandeja({ scope, estado }: { scope: string; estado: Estado }) {
   return <div className={css.pila}>
     <Segmentado<Canal> etiqueta="Canal de la comunidad" opciones={[...opciones]} valor={canal} alCambiar={setCanal} />
     {opciones.map(({ valor }) => estado.canales[valor].conectado && estado.canales[valor].leer &&
-      <Hilos key={valor} scope={scope} canal={valor} activa={canal === valor} permiteRespuesta={estado.canales[valor].responder} />)}
+      <Hilos key={valor} scope={scope} canal={valor} activa={canal === valor} permiteRespuesta={estado.canales[valor].responder}
+        permiteFoto={valor === 'comentarios' && estado.canales[valor].responder_imagen === true} />)}
     {!(permiso.conectado && permiso.leer) &&
       <section className={css.pila}><h2>{NOMBRES[canal]}</h2><div><Chip tono="neutro">{permiso.conectado ? 'Falta permiso de lectura' : 'Sin conectar'}</Chip></div>
         <p>{permiso.conectado ? 'Autoriza la lectura de este canal para ver su contenido.' :

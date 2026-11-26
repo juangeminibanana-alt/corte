@@ -112,11 +112,20 @@ class BusinessClient(BusinessTransport):
         items = [{'id': row['comment_id'], 'texto': row.get('text') or '', 'autor': row.get('display_name') or row.get('username') or '',
                   'propio': row.get('owner') is True, 'fecha': _number(row.get('create_time')),
                   'respuestas': _number(row.get('replies')), 'padre_id': row.get('parent_comment_id'),
+                  'image_url': row.get('image_url'),
                   'tipo': 'IMAGE' if row.get('image_url') else 'TEXT'} for row in _rows(data, 'comments', 'comment_id')]
         return _page(items, _next_cursor(data))
 
     def comments(self, token: str, business_id: str, video_id: str, cursor=None) -> dict:
         return self._comments('business/comment/list/', token, {'business_id': business_id, 'video_id': video_id}, cursor)
+
+    def comment_image(self, token: str, business_id: str, video_id: str, comment_id: str):
+        # comment_ids también admite los ID de respuestas al comentario.
+        data = self._call('business/comment/list/', {
+            'business_id': business_id, 'video_id': video_id, 'comment_ids': json.dumps([comment_id]),
+        }, token=token)
+        return next((row.get('image_url') for row in _rows(data, 'comments', 'comment_id')
+                     if row['comment_id'] == comment_id), None)
 
     def replies(self, token: str, business_id: str, video_id: str, comment_id: str, cursor=None) -> dict:
         return self._comments('business/comment/reply/list/', token, {
@@ -162,8 +171,24 @@ class BusinessClient(BusinessTransport):
         return _page(items, None)
 
     def reply_comment(self, token: str, business_id: str, video_id: str, comment_id: str, text: str) -> dict:
+        return self._reply(token, business_id, video_id, comment_id, {'text': _text(text, 1200)})
+
+    def upload_comment_image(self, token: str, business_id: str, image) -> dict:
+        data = self._call('business/comment/image/upload/', {'business_id': business_id}, token=token,
+                          post=True, image_file=(image.mime, image.datos))
+        uri, width, height = data.get('image_uri'), data.get('width'), data.get('height')
+        if (not isinstance(uri, str) or not 0 < len(uri) <= 4096 or not uri.isprintable()
+                or type(width) is not int or type(height) is not int or min(width, height) < 360
+                or min(width, height) > 1080 or max(width, height) > 1920):
+            raise _unavailable()
+        return {'image_uri': uri, 'image_width': width, 'image_height': height}
+
+    def reply_with_image(self, token: str, business_id: str, video_id: str, comment_id: str, uploaded: dict) -> dict:
+        return self._reply(token, business_id, video_id, comment_id, uploaded)
+
+    def _reply(self, token: str, business_id: str, video_id: str, comment_id: str, content: dict) -> dict:
         data = self._call('business/comment/reply/create/', {
-            'business_id': business_id, 'video_id': video_id, 'comment_id': comment_id, 'text': _text(text, 1200),
+            'business_id': business_id, 'video_id': video_id, 'comment_id': comment_id, **content,
         }, token=token, post=True, write=True)
         if not isinstance(data.get('comment_id'), str) or not data['comment_id']:
             raise _unavailable(True)
