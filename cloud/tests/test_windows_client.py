@@ -31,6 +31,35 @@ from creatorhub.local import crear_estado_local
 from creatorhub.reloj import crear_reloj
 from creatorhub.plataforma.windows.actualizacion_flutter import adoptar_sesion, importar_cola
 from creatorhub.plataforma.windows.carga_video import limite_archivo
+from creatorhub.plataforma.windows import navegacion
+from creatorhub.plataforma.windows.js_api import ApiPywebview
+
+
+class NavegacionPautaTests(unittest.TestCase):
+    def test_abrir_destinos_oficiales_en_navegador_del_sistema(self):
+        shell = Mock()
+        api = ApiPywebview(shell)
+        abrir = Mock()
+        nav = navegacion.Navegacion('http://127.0.0.1:12345', abrir)
+        for url in ('https://www.tiktok.com/promote/web/main', 'https://ads.tiktok.com/i18n/dashboard'):
+            self.assertTrue(api.abrir_externo(url))
+            shell.abrir_url.assert_called_once_with(url)
+            shell.abrir_url.reset_mock()
+            args = types.SimpleNamespace(Uri=url, Handled=False)
+            nav.al_pedir_ventana(None, args)
+            self.assertTrue(args.Handled)
+            abrir.assert_called_once_with(url)
+            abrir.reset_mock()
+            self.assertEqual(navegacion.decidir_navegacion(url, nav.origen), navegacion.ABRIR_FUERA)
+
+    def test_permite_solo_la_ruta_exacta_de_ads_y_solo_fuera(self):
+        panel = 'https://ads.tiktok.com/i18n/dashboard'
+        self.assertEqual(navegacion.decidir_marco(panel), navegacion.CANCELAR)
+        for url in (panel + '?next=otro', panel + '#pago', panel + '/', panel.replace('dashboard', 'login'),
+                    panel.replace('https:', 'http:'), panel.replace('.com/', '.com:444/'),
+                    panel.replace('ads.', 'usuario@ads.'), panel.replace('.com/', '.com.otro.test/')):
+            with self.subTest(url=url):
+                self.assertEqual(navegacion.decidir_ventana_nueva(url), navegacion.CANCELAR)
 
 
 class WindowsClientTests(unittest.TestCase):

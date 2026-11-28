@@ -69,8 +69,9 @@ def _https_al_host(url: Any, hosts: frozenset[str] | set[str]) -> bool:
 
 
 def url_externa_permitida(url: Any, con_aviso_webview2: bool = False) -> bool:
-    """True si `url` es https (puerto 443, sin usuario) a uno de los hosts EXACTOS de §6.4. `go.microsoft.com` solo
-    cuenta con `con_aviso_webview2` (el aviso de WebView2 lo abre el shell, nunca la interfaz)."""
+    """Admite el panel exacto de Ads y los hosts de §6.4. El aviso de WebView2 es exclusivo del shell."""
+    if url == 'https://ads.tiktok.com/i18n/dashboard':
+        return True
     hosts = HOSTS_PERMITIDOS | {HOST_AVISO_WEBVIEW2} if con_aviso_webview2 else HOSTS_PERMITIDOS
     return _https_al_host(url, hosts)
 

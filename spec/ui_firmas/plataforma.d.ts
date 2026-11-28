@@ -26,6 +26,8 @@ export function esWindows(): boolean;
 /** Abre fuera de la app (Windows: navegador; Android: Intent ACTION_VIEW, lo toma la app de TikTok si existe).
  *  Solo https y hosts permitidos (BUILD_SPEC §6.4). false si se rechazó. */
 export function abrirExterno(url: string): Promise<boolean>;
+export function abrirPromocionarTikTok(): Promise<boolean>;
+export function abrirPanelTikTokAds(): Promise<boolean>;
 /** Android: reproduce un solo video público mediante su ID en el reproductor oficial. */
 export function abrirVideoTikTokNativo(id: string, enlace?: string | null): Promise<void>;
 export function abrirPublicacionTikTok(id: string, enlace?: string | null): Promise<boolean>;

@@ -51,6 +51,7 @@ export const TABLA_RUTAS: readonly DefRuta[] = [
   { patron: '/inicio', modulo: 'feed', exporta: 'PantallaFeed', titulo: 'Hoy' },
   { patron: '/hoy', modulo: 'inicio', exporta: 'PantallaInicio', titulo: 'Resumen del día' },
   { patron: '/crear', modulo: 'espacio', exporta: 'PantallaCrear', titulo: 'Contenido' },
+  { patron: '/crear/publicidad', modulo: 'espacio', exporta: 'PantallaPublicidad', titulo: 'Publicidad en TikTok' },
   { patron: '/bandeja', modulo: 'espacio', exporta: 'PantallaBandeja', titulo: 'Actividad' },
   { patron: '/perfil', modulo: 'espacio', exporta: 'PantallaPerfil', titulo: 'Cuenta' },
   { patron: '/ia', modulo: 'ia', exporta: 'PantallaIA', titulo: 'Estudio IA' },

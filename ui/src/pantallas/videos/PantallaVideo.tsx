@@ -294,7 +294,8 @@ export function PantallaVideo(): ReactElement {
         <div className={cx(css.trasEncabezado, refrescando && css.refrescando)}>
           {puedeActualizar ? <ActualizarMetricas key={idVideo} id={idVideo}
             refrescar={sinVentas ? catalogo.refrescar : consulta.refrescar} /> : null}
-          {hayDatos && <GestionPublicacion key={idVideo} enlace={enlace} />}
+          {hayDatos && <GestionPublicacion key={idVideo} enlace={enlace}
+            {...(reproducible && idVideo ? { videoParaPauta: { id: idVideo, titulo: nombre } } : {})} />}
           {cargando ? <CargaDetalle /> : null}
           {error && !hayDatos ? (
             <ErrorVista detalle error={error} titulo={T.errorDetalleTitulo} alReintentar={() => void (sinVentas ? catalogo.refrescar() : consulta.refrescar())} />

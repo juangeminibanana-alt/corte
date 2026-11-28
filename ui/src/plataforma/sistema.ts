@@ -6,7 +6,10 @@
  */
 import type { UrlImagen } from '@/contrato';
 import type { ResultadoGuardar, TipoVibracion } from '@firmas/plataforma';
-import { apiPywebview, esperarPuente, hayPywebview, puenteAndroid } from './puentes';
+import { apiPywebview, esOrigenDelHub, esperarPuente, hayPywebview, puenteAndroid } from './puentes';
+
+const PROMOCIONAR = 'https://www.tiktok.com/promote/web/main';
+const ADS_MANAGER = 'https://ads.tiktok.com/i18n/dashboard';
 
 /** Hosts permitidos para abrir fuera de la app (BUILD_SPEC §6.4). Solo https. */
 const HOSTS_PERMITIDOS: ReadonlySet<string> = new Set([
@@ -15,6 +18,7 @@ const HOSTS_PERMITIDOS: ReadonlySet<string> = new Set([
 ]);
 
 export function urlPermitida(url: string): boolean {
+  if (url === ADS_MANAGER) return true;
   if (url === __ORIGEN_SERVICIO__ + '/conexion/tendencias') return true;
   try {
     const u = new URL(url);
@@ -40,6 +44,9 @@ export async function abrirExterno(url: string): Promise<boolean> {
       return false;
     }
   }
+  // En la web, abrir en el mismo gesto conserva la activación del usuario.
+  // El cliente Windows aún puede estar inyectando su puente cuando carga desde el hub local.
+  if (!hayPywebview() && !esOrigenDelHub()) return abrirEnNavegador(url);
   await esperarPuente();
   if (hayPywebview()) {
     const api = await apiPywebview('abrir_externo');
@@ -53,6 +60,14 @@ export async function abrirExterno(url: string): Promise<boolean> {
     // Sin js_api: WebView2 entrega el window.open a NewWindowRequested, que solo abre hosts de la lista (C43).
   }
   return abrirEnNavegador(url);
+}
+
+export function abrirPromocionarTikTok(): Promise<boolean> {
+  return abrirExterno(PROMOCIONAR);
+}
+
+export function abrirPanelTikTokAds(): Promise<boolean> {
+  return abrirExterno(ADS_MANAGER);
 }
 
 export async function abrirTikTok(urlRespaldo?: string): Promise<boolean> {

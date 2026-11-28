@@ -67,3 +67,5 @@
 .fallo { padding:10px 16px; background:var(--cutgc-video-canvas); border-radius:var(--cutgc-radius-control); }
 
 .verOriginal { display:inline-flex; align-items:center; min-height:44px; color:var(--cutgc-video-ink); font-weight:650; text-underline-offset:.2em; }
+.accionesClip { display:flex; align-items:center; flex-wrap:wrap; column-gap:var(--space-4); }
+.pautar { display:inline-flex; align-items:center; gap:var(--space-1); min-height:44px; padding:0; color:var(--cutgc-video-ink); font-weight:650; }

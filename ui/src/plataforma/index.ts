@@ -7,6 +7,7 @@ export type * from '@firmas/plataforma';
 export { infoPlataforma, esAndroid, esWindows } from './deteccion';
 export {
   abrirExterno, abrirTikTok, abrirVideoTikTokNativo, abrirPublicacionTikTok, abrirOriginalTikTok, enlacePublicacionTikTok,
+  abrirPromocionarTikTok, abrirPanelTikTokAds,
   copiarTexto, compartirTexto, guardarImagen, guardarArchivo, elegirArchivo, vibrar,
   mantenerPantalla, avisarTemaNativo, avisarInterfazLista,
 } from './sistema';

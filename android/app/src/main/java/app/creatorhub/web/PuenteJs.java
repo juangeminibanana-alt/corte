@@ -28,6 +28,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -489,7 +491,13 @@ public final class PuenteJs {
 
     public static boolean urlPermitida(String url) {
         if (url == null || url.length() > 2048) return false;
-        Uri u = Uri.parse(url);
+        if ("https://ads.tiktok.com/i18n/dashboard".equals(url)) return true;
+        URI u;
+        try {
+            u = new URI(url);
+        } catch (URISyntaxException e) {
+            return false;
+        }
         if (SeguridadNube.HOST.equalsIgnoreCase(u.getHost())
                 && "/conectar-dispositivo".equals(u.getPath())) return false;
         return "https".equalsIgnoreCase(u.getScheme()) && u.getHost() != null

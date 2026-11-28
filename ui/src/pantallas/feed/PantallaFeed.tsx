@@ -8,13 +8,14 @@ import { prendasDeVideo, type Feed, type PosicionFeed, type Prenda } from './cue
 import { EnlaceOriginal } from '../../componentes/EnlaceOriginal';
 import { Reproduccion } from './Reproduccion';
 import { FichaPrenda } from './FichaPrenda';
+import { PautaVideo } from '../videos/Pauta';
 import { EstadoCuenta, InicioFeed } from './InicioFeed';
 import css from './feed.module.css';
 
 function Clip({ v, usuario, sonido, cambiarSonido, posicion }: { posicion: RefObject<PosicionFeed>; v: VideoCatalogo; usuario: string | null; sonido: boolean; cambiarSonido: () => void }) {
-  const [prendas, setPrendas] = useState<Prenda[]>([]), [hoja, setHoja] = useState(false);
+  const [prendas, setPrendas] = useState<Prenda[]>([]), [hoja, setHoja] = useState<'prendas' | 'pauta' | null>(null);
   const [error, setError] = useState(false), [intento, setIntento] = useState(0);
-  const cerrar = useCallback(() => setHoja(false), []);
+  const cerrar = useCallback(() => setHoja(null), []);
   const tieneVinculos = !!v.ventas || v.muestras_vinculadas.length > 0;
   useEffect(() => {
     if (!tieneVinculos) return;
@@ -26,19 +27,23 @@ function Clip({ v, usuario, sonido, cambiarSonido, posicion }: { posicion: RefOb
   const nombre = v.descripcion?.trim() || 'Video publicado';
   const prenda = prendas[0];
   return <>
-    <Reproduccion posicion={posicion} id={v.content_id} titulo={nombre} portada={v.portada} enlace={v.enlace} cubierta={hoja} sonido={sonido} />
+    <Reproduccion posicion={posicion} id={v.content_id} titulo={nombre} portada={v.portada} enlace={v.enlace} cubierta={hoja !== null} sonido={sonido} />
     <div className={css.detalle}>
       <div className={css.creditos}>{usuario && <span>@{usuario.replace(/^@/, '')}</span>}
         <button type="button" onClick={cambiarSonido} aria-label={sonido ? 'Silenciar video' : 'Activar sonido'} aria-pressed={sonido}>{sonido ? 'Silenciar' : 'Activar sonido'}</button></div>
       <h2 className={css.tituloClip}>{nombre}</h2>
-      <EnlaceOriginal id={v.content_id} enlace={v.enlace} className={css.verOriginal} />
-      {prenda && <button type="button" className={css.abrirPrenda} aria-haspopup="dialog" onClick={() => setHoja(true)}>
+      <div className={css.accionesClip}>
+        <EnlaceOriginal id={v.content_id} enlace={v.enlace} className={css.verOriginal} />
+        <button type="button" aria-haspopup="dialog" className={css.pautar} onClick={() => setHoja('pauta')}><Icono nombre="Flame" tamano={16} />Pautar video</button>
+      </div>
+      {prenda && <button type="button" className={css.abrirPrenda} aria-haspopup="dialog" onClick={() => setHoja('prendas')}>
         {prenda.imagen ? <Foto url={prenda.imagen} alt="" anchoCss={40} radio="sm" /> : <Icono nombre="Shirt" />}
         <span>{prendas.length > 1 ? 'Ver ' + prendas.length + ' productos' : prenda.nombre}</span><Icono nombre="ChevronRight" tamano={16} />
       </button>}
       {error && <button className={css.enlace} type="button" onClick={() => setIntento(i => i + 1)}>Volver a cargar productos</button>}
     </div>
-    {hoja && prendas.length > 0 && <FichaPrenda prendas={prendas} cerrar={cerrar} />}
+    {hoja === 'prendas' && prendas.length > 0 && <FichaPrenda prendas={prendas} cerrar={cerrar} />}
+    {hoja === 'pauta' && <PautaVideo video={{ id: v.content_id, titulo: nombre, enlace: v.enlace }} cerrar={cerrar} />}
   </>;
 }
 

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import {
   ArrowRight, Bell, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleUserRound,
   Film, ListVideo, LogOut, Plus, MessageCircle, MessagesSquare, NotebookPen, Palette, Settings,
-  Shield, Sparkles, Store, TrendingUp, Video, type LucideIcon,
+  Shield, Sparkles, Store, TrendingUp, Video, Megaphone, type LucideIcon,
 } from 'lucide-react';
 import { Pantalla } from '@/app';
 import { AvatarCuenta, Foto, useToast } from '@/componentes';
@@ -75,6 +75,7 @@ export function PantallaCrear(): ReactElement {
         <Accesos titulo="Biblioteca de videos" items={[
           { ruta: '/videos?segmento=todos', texto: 'Todos mis videos', icono: Film },
           { ruta: '/videos', texto: 'Videos con ventas', icono: ChartNoAxesCombined },
+          { ruta: '/crear/publicidad', texto: 'Publicidad en TikTok', detalle: 'Promociona tus videos y consulta TikTok Ads Manager.', icono: Megaphone },
         ]} />
         <Accesos titulo="Ideas y guiones" items={[
           { ruta: '/tendencias', texto: 'Tendencias', icono: TrendingUp },
