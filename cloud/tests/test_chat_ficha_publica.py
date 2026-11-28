@@ -58,6 +58,24 @@ class FichaPublica(unittest.TestCase):
             got = ficha.consultar(PID)
         self.assertEqual(got['opciones_venta'][0]['total_valores'], 430)
         self.assertEqual(got['secciones_parciales']['variantes_venta'], {'incluidos':300, 'total':450})
+        completa = ficha.consultar(PID, con_fotos=True)
+        self.assertEqual(len(completa['variantes_venta']), 450)
+        self.assertEqual(len(completa['opciones_venta'][0]['valores']), 430)
+
+    def test_galeria_fotos_de_color_y_guia_en_la_ficha_sin_adjuntar_urls_al_chat(self):
+        def foto(nombre):
+            return {'url_list': ['https://p.tiktokcdn.com/' + nombre + '.jpg']}
+        producto = {'product_id': PID, 'images': [foto('frente'), foto('frente')],
+                    'size_guide': {'image': foto('guia')},
+                    'sale_props': [{'prop_name': 'Color', 'sale_prop_values': [
+                        {'prop_value': 'Azul', 'image': foto('azul')}]}]}
+        with patch.object(publica, '_descargar', return_value=(pagina(producto), URL)) as fetch:
+            self.assertNotIn('fotos', ficha.consultar(PID))
+            got = ficha.consultar(PID, con_fotos=True)
+            self.assertEqual([(f['tipo'], f['etiqueta']) for f in got['fotos']],
+                             [('guia','Guía de tallas del vendedor'),('galeria','Foto del producto'),('variante','Azul')])
+            self.assertNotIn('tiktokcdn.com', json.dumps(ficha.consultar(PID)))
+            fetch.assert_called_once()
 
     def test_id_canonico_captcha_y_datos_ausentes(self):
         with self.assertRaises(ErrorDominio), patch.object(publica, '_descargar') as f:

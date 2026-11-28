@@ -28,6 +28,9 @@ import {
   repartirAtrasadas, semanasDelMes, sePuedeMover, sinFecha, textoMes, textoSemana, type OcupacionDia,
 } from './logica';
 import css from './Agenda.module.css';
+import { esPlanProducto, type EntradaAgenda } from './grabaciones';
+import { TarjetaPlanProducto } from './TarjetaPlanProducto';
+import { ActivarPlanVitrina } from './ActivarPlanVitrina';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
@@ -60,13 +63,17 @@ export function PantallaAgenda(): ReactElement {
   const [filtro, setFiltro] = useState('');
   const [sinFechaAbierta, setSinFechaAbierta] = useState(false);
 
-  const porDia = useMemo(() => agruparPorDia(datos.items), [datos.items]);
+  const porDia = useMemo(() => agruparPorDia(datos.items, datos.planes), [datos.items, datos.planes]);
+  const sinFechaProducto = useMemo(() => datos.planes.filter(esPlanProducto).filter(p => p.estado === 'por_planear' || (p.estado === 'planeada' && !p.fecha_plan)), [datos.planes]);
   const listaSinFecha = useMemo(() => sinFecha(datos.pendientes), [datos.pendientes]);
   const filtradas = useMemo(() => listaSinFecha.filter((m) => coincide(filtro, nombreDe(m.producto), m.tienda.nombre, m.variante)), [listaSinFecha, filtro]);
   const listaAtrasadas = useMemo(() => atrasadas(datos.pendientes, hoy), [datos.pendientes, hoy]);
   const porId = useMemo(() => new Map(datos.items.map((m) => [m.application_id, m] as const)), [datos.items]);
   const conteo = useMemo(() => contarTrabajo(datos.pendientes, datos.avisos, hoy), [datos.pendientes, datos.avisos, hoy]);
-  const planeados = useMemo(() => datos.pendientes.filter((m) => m.avance.fecha_planeada !== null && m.avance.etapa !== 'por_planear').length, [datos.pendientes]);
+  const planeados = useMemo(() => datos.pendientes.filter(m => m.avance.fecha_planeada && m.avance.etapa !== 'por_planear').length
+    + datos.planes.filter(p => esPlanProducto(p) && p.fecha_plan && ['planeada', 'video_listo', 'programada'].includes(p.estado)).length, [datos.pendientes, datos.planes]);
+  const nSinFecha = listaSinFecha.length + sinFechaProducto.length;
+  const filtrarProductos = sinFechaProducto.filter(p => coincide(filtro, p.titulo, p.nombre_corto));
   const ocupacion = (f: C.FechaLocal): OcupacionDia => ocupacionDia(f, porDia.get(f), datos.ritmo.capacidad, datos.ritmo.dias);
   const conPlan = hayPlan(datos.pendientes);
 
@@ -148,7 +155,8 @@ export function PantallaAgenda(): ReactElement {
         }
       : {};
 
-  const tarjeta = (m: C.MuestraVista): ReactElement => {
+  const tarjeta = (m: EntradaAgenda): ReactElement => {
+    if (!('avance' in m)) return <TarjetaPlanProducto key={m.id} plan={m} />;
     const mueve = arrastrable && sePuedeMover(m);
     return (
       <li
@@ -190,6 +198,8 @@ export function PantallaAgenda(): ReactElement {
       <h2 className={cx(css.periodo)} aria-live="polite">
         {vista === 'mes' ? textoMes(ancla) : textoSemana(lunes)}
       </h2>
+      <label className={css.irFecha}>Ir a fecha<input type="date" value={ancla}
+        onChange={e => { if (FECHA.test(e.currentTarget.value)) setSemana(e.currentTarget.value, { reemplazar: true }); }} /></label>
       {movil ? null : (
         <Segmentado<Vista>
           etiqueta={T.vistaAgenda}
@@ -335,11 +345,11 @@ export function PantallaAgenda(): ReactElement {
   const columnaSinFecha = (
     <aside className={cx(css.sinFecha, destino === 'sin_fecha' && css.sinFechaDestino)} aria-label={T.pendientesSinFecha} {...zona('sin_fecha')}>
       <header className={cx(css.sinFechaCabeza)}>
-        <h2 className={cx(css.sinFechaTitulo)}>{T.sinFechaConteo(listaSinFecha.length)}</h2>
-        {listaSinFecha.length > 4 ? <CampoTexto etiqueta={T.sinFecha} etiquetaOculta tipo="search" placeholder={T.filtrar} valor={filtro} alCambiar={setFiltro} /> : null}
+        <h2 className={cx(css.sinFechaTitulo)}>{T.sinFechaConteo(nSinFecha)}</h2>
+        {nSinFecha > 4 ? <CampoTexto etiqueta={T.sinFecha} etiquetaOculta tipo="search" placeholder={T.filtrar} valor={filtro} alCambiar={setFiltro} /> : null}
       </header>
-      {filtradas.length > 0 ? (
-        <ul className={cx(css.tarjetas, css.tarjetasSinFecha)}>{filtradas.map(tarjeta)}</ul>
+      {filtradas.length > 0 || filtrarProductos.length > 0 ? (
+        <ul className={cx(css.tarjetas, css.tarjetasSinFecha)}>{filtradas.map(tarjeta)}{filtrarProductos.map(tarjeta)}</ul>
       ) : (
         <p className={cx(css.vacio)}>{listaSinFecha.length === 0 ? T.sinFechaVacio : T.sinFechaAyuda}</p>
       )}
@@ -349,8 +359,9 @@ export function PantallaAgenda(): ReactElement {
 
   // ------------------------------------------------------------------ cuerpo
   let cuerpo: ReactElement;
-  if (!datos.listo) {
-    cuerpo = datos.error ? <ErrorFlujo error={datos.error} titulo={T.agendaError} alReintentar={datos.refrescar} /> : <EsqueletoFlujo filas={5} />;
+  if ((!datos.listo || !datos.planesListos) && porDia.size === 0 && nSinFecha === 0) {
+    const error = datos.error ?? datos.errorPlanes;
+    cuerpo = error ? <ErrorFlujo error={error} titulo={T.agendaError} alReintentar={datos.refrescar} /> : <EsqueletoFlujo filas={5} />;
   } else if (porDia.size === 0) {
     cuerpo = (
       <div className={cx(css.vacia)}>
@@ -369,6 +380,7 @@ export function PantallaAgenda(): ReactElement {
             </ul>
           </section>
         ) : null}
+        {sinFechaProducto.length > 0 && <ul className={cx(css.tarjetas)} aria-label="Productos pendientes de fecha">{sinFechaProducto.map(tarjeta)}</ul>}
       </div>
     );
   } else if (vista === 'mes') {
@@ -388,10 +400,10 @@ export function PantallaAgenda(): ReactElement {
         {bandas}
         <section className={cx(css.sinFechaMovil)} aria-label={T.pendientesSinFecha}>
           <button type="button" className={cx(css.plegable)} aria-expanded={sinFechaAbierta} onClick={() => setSinFechaAbierta((v) => !v)}>
-            <span>{T.sinFechaConteo(listaSinFecha.length)}</span>
+            <span>{T.sinFechaConteo(nSinFecha)}</span>
             <Icono nombre="ChevronDown" tamano={18} className={cx(sinFechaAbierta && css.girado)} />
           </button>
-          {sinFechaAbierta ? listaSinFecha.length > 0 ? <ul className={cx(css.tarjetas)}>{listaSinFecha.map(tarjeta)}</ul> : <p className={cx(css.vacio)}>{T.sinFechaVacio}</p> : null}
+          {sinFechaAbierta ? nSinFecha > 0 ? <ul className={cx(css.tarjetas)}>{listaSinFecha.map(tarjeta)}{sinFechaProducto.map(tarjeta)}</ul> : <p className={cx(css.vacio)}>{T.sinFechaVacio}</p> : null}
         </section>
       </>
     );
@@ -414,7 +426,12 @@ export function PantallaAgenda(): ReactElement {
 
   return (
     <Pantalla titulo={T.agenda} lista={datos.listo} className={cx(comun.pantalla, datos.refrescando && comun.refrescando)}>
-      <CabeceraListado activa="agenda" contexto={datos.listo ? T.contextoAgenda(planeados, listaSinFecha.length) : T.cargando} />
+      <CabeceraListado activa="agenda" contexto={datos.listo || porDia.size ? T.contextoAgenda(planeados, nSinFecha) : T.cargando} />
+      <ActivarPlanVitrina alActualizar={datos.refrescar} />
+      {(datos.errorPlanes || datos.error) && (porDia.size > 0 || nSinFecha > 0) &&
+        <Aviso tono="atencion" icono="RefreshCw" acciones={<Boton variante="fantasma" alPulsar={datos.refrescar}>Reintentar</Boton>}>
+          No pudimos actualizar toda la agenda. Se muestran las grabaciones disponibles.
+        </Aviso>}
       {cuerpo}
       {fab ? (
         <BarraFija etiqueta={fab === 'plan' ? T.armarMiPlan : T.avisarMisTiendas} className={cx(css.fab)}>
@@ -471,7 +488,7 @@ export function PantallaAgenda(): ReactElement {
 function VistaMes(p: {
   ancla: C.FechaLocal;
   hoy: C.FechaLocal;
-  porDia: Map<C.FechaLocal, C.MuestraVista[]>;
+  porDia: Map<C.FechaLocal, EntradaAgenda[]>;
   capacidad: number;
   dias: number[];
   alAbrir: (f: C.FechaLocal) => void;
@@ -507,7 +524,7 @@ function VistaMes(p: {
                     <span className={cx(css.mesContenido)}>
                       <span className={cx(css.mesPuntos)} aria-hidden="true">
                         {lista.slice(0, 6).map((m) => (
-                          <span key={m.application_id} className={cx(css.mesPunto)} data-etapa={m.avance.etapa} />
+                          <span key={'avance' in m ? m.application_id : m.id} className={cx(css.mesPunto)} data-etapa={'avance' in m ? m.avance.etapa : m.estado} />
                         ))}
                       </span>
                       <span className={cx(css.mesConteo)}>{formato.numero(lista.length)}</span>

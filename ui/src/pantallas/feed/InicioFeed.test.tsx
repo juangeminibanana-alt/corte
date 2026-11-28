@@ -141,4 +141,13 @@ describe('Hoy del espacio del creador', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
     expect(actualizar).toHaveBeenCalledOnce();
   });
+
+  it('abre la ficha de la prenda de vitrina cuando toca grabarla hoy sin muestra', () => {
+    consulta.mockImplementation(clave => ({ datos: clave === 'plan' ? {items:[{id:'plan-1', product_id:'192',
+      application_id:null, titulo:'Pantalón de vitrina', fecha_plan:dia.fecha, estado:'planeada'}]} :
+      clave === 'dashboard' ? {actualidad:{hoy:dia}} : {items:[]} }));
+    montar({estado:'cargando'});
+    expect(screen.getByRole('link',{name:'Pantalón de vitrina'}).getAttribute('href')).toBe('#/productos/192');
+    expect(screen.getByText('1 prenda en tu agenda')).toBeTruthy();
+  });
 });

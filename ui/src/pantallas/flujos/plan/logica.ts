@@ -81,10 +81,13 @@ export function entradaPlan(e: {
  * Lugares que le quedan a `fecha` (capacidad − lo que ya ocupa ese día); 0 si ese día no se hacen videos. `repartir` =
  * las que el plan va a volver a repartir («Repartir todo de nuevo»): no ocupan su día actual, porque se mueven.
  */
-export function lugaresLibres(fecha: C.FechaLocal, capacidad: number, dias: readonly number[], muestras: readonly C.MuestraVista[], repartir: ReadonlySet<string> = new Set()): number {
+export function lugaresLibres(fecha: C.FechaLocal, capacidad: number, dias: readonly number[], muestras: readonly C.MuestraVista[], repartir: ReadonlySet<string> = new Set(), planes: readonly C.PlanVideo[] = []): number {
   if (!dias.includes(diaSemana(fecha))) return 0;
   const ocupados = muestras.filter((m) => OCUPAN.has(m.avance.etapa) && m.avance.fecha_planeada === fecha && !repartir.has(m.application_id)).length;
-  return Math.max(0, capacidad - ocupados);
+  const yaContadas = new Set(muestras.map(m => m.application_id));
+  const otrosPlanes = planes.filter(p => p.fecha_plan === fecha && OCUPAN.has(p.estado)
+    && (!p.application_id || (!yaContadas.has(p.application_id) && !repartir.has(p.application_id)))).length;
+  return Math.max(0, capacidad - ocupados - otrosPlanes);
 }
 
 /** Grupos por prioridad del paso 2 (urgente → baja), con las muestras en el orden de la cola. */

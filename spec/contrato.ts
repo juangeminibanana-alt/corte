@@ -974,6 +974,9 @@ export interface ResenasProductoResponse {
 
 /** rev. 4 · Datos de showcases/products (precios de tu vitrina; las tres fuentes de precio vienen como rango). */
 export interface VitrinaProducto {
+  titulo?: string | null;
+  tienda_nombre?: string | null;
+  enlace?: string | null;
   /** status.inventory_status tal cual ('IN_STOCK', 'SOLD_OUT', …); null si no vino. */
   inventario: string | null;
   /** true = IN_STOCK · false = SOLD_OUT/OUT_OF_STOCK · null = sin dato. */

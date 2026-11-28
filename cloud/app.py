@@ -1025,7 +1025,7 @@ def create_app(settings: Settings | None = None, hub: Any = None, firebase: Any 
                               and re.fullmatch(r'/api/productos/[0-9]{1,25}/extraer', route) is not None))
         creator_write = request.method == 'POST' and route in (
             '/api/catalogo/vitrina/agregar', '/api/catalogo/vitrina/quitar', '/api/catalogo/vitrina/fijar',
-            '/api/catalogo/enlaces-afiliado',
+            '/api/catalogo/enlaces-afiliado', '/api/plan/vitrina',
         )
         publication_operation = ((request.method == 'POST' and route == '/api/publicaciones/shop/publicar')
                                  or (request.method in ('GET', 'POST') and route == '/api/publicaciones/shop/agenda')

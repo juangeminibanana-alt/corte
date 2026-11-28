@@ -7,6 +7,7 @@ import type * as C from '@/contrato';
 import { armarPlan, diaSemana, formato, opCambioEtapa, sumarDias, type OperacionPlan, type ResultadoPlan } from '@/dominio';
 import { capitalizar } from '../util';
 import { entradaPlan, type OrdenPlan } from '../plan/logica';
+import { esPlanProducto, type EntradaAgenda } from './grabaciones';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
 /** Etapas que ocupan lugar en un día (la capacidad las cuenta). */
@@ -91,12 +92,20 @@ function porCola(a: C.MuestraVista, b: C.MuestraVista): number {
 }
 
 /** Muestras de cada día (en el orden de la cola). */
-export function agruparPorDia(items: readonly C.MuestraVista[]): Map<C.FechaLocal, C.MuestraVista[]> {
-  const salida = new Map<C.FechaLocal, C.MuestraVista[]>();
+export function agruparPorDia(items: readonly C.MuestraVista[], planes: readonly C.PlanVideo[] = []): Map<C.FechaLocal, EntradaAgenda[]> {
+  const salida = new Map<C.FechaLocal, EntradaAgenda[]>();
+  function agregar(fecha: C.FechaLocal, entrada: EntradaAgenda) {
+    const lista = salida.get(fecha);
+    if (lista) lista.push(entrada);
+    else salida.set(fecha, [entrada]);
+  }
   for (const m of [...items].filter(enAgenda).sort(porCola)) {
     const f = m.avance.fecha_planeada;
     if (f === null) continue;
-    salida.set(f, [...(salida.get(f) ?? []), m]);
+    agregar(f, m);
+  }
+  for (const p of planes) {
+    if (esPlanProducto(p) && p.fecha_plan && p.estado !== 'por_planear' && p.estado !== 'no_se_puede') agregar(p.fecha_plan, p);
   }
   return salida;
 }
@@ -110,8 +119,8 @@ export interface OcupacionDia {
   excedido: boolean;
 }
 
-export function ocupacionDia(fecha: C.FechaLocal, lista: readonly C.MuestraVista[] | undefined, capacidad: number, dias: readonly number[]): OcupacionDia {
-  const usados = (lista ?? []).filter((m) => OCUPAN.has(m.avance.etapa)).length;
+export function ocupacionDia(fecha: C.FechaLocal, lista: readonly EntradaAgenda[] | undefined, capacidad: number, dias: readonly number[]): OcupacionDia {
+  const usados = (lista ?? []).filter(m => OCUPAN.has('avance' in m ? m.avance.etapa : m.estado)).length;
   return { usados, capacidad, trabaja: dias.includes(diaSemana(fecha)), excedido: usados > capacidad };
 }
 

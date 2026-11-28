@@ -58,7 +58,6 @@ def _normalizar(componente, url, pid, ahora):
     producto = componente['product_info']
     datos = {'producto_id': pid, 'estado': 'disponible', 'fuente': 'TikTok Shop México · ficha pública',
              'url': url, 'consultado_at': ahora}
-    parciales = {}
 
     if nombre := publica._texto(producto.get('title'), 1000):
         datos['titulo'] = nombre
@@ -66,15 +65,13 @@ def _normalizar(componente, url, pid, ahora):
         datos['tienda'] = tienda
     categorias = [c for fila in _filas(componente.get('categories')) if (c := publica._texto(fila.get('category_name'), 200))]
     if categorias:
-        datos['categorias'] = categorias[:20]
+        datos['categorias'] = categorias
 
     bloques = _filas(producto.get('desc_blocks'))
     parrafos = list(dict.fromkeys(p for b in bloques if (p := _texto_bloque(b))))
     descripcion = '\n'.join(parrafos)
     if descripcion:
-        datos['descripcion'] = descripcion[:12000]
-        if len(descripcion) > 12000:
-            parciales['descripcion_caracteres'] = {'total': len(descripcion), 'incluidos': 12000}
+        datos['descripcion'] = descripcion
 
     specs = [{'nombre': n, 'valor': v} for s in _filas(producto.get('specifications'))
              if (n := publica._texto(s.get('name'), 300)) and (v := publica._texto(s.get('value'), 1500))]
@@ -94,10 +91,7 @@ def _normalizar(componente, url, pid, ahora):
                 id_valores[ident] = (nombre, valor)
         valores = list(dict.fromkeys(valores))
         if valores:
-            acotados = _lista_acotada(valores, 300, 9500)
-            opciones.append({'nombre': nombre, 'valores': acotados})
-            if len(acotados) < len(valores):
-                opciones[-1]['total_valores'] = len(valores)
+            opciones.append({'nombre': nombre, 'valores': valores})
 
     variantes = []
     for sku in _filas(producto.get('skus')):
@@ -120,15 +114,9 @@ def _normalizar(componente, url, pid, ahora):
         if props or 'sku_id' in variante:
             variantes.append(variante)
 
-    for key, filas, max_filas, max_bytes in (('especificaciones', specs, 130, 14000),
-                                             ('opciones_venta', opciones, 45, 18000),
-                                             ('variantes_venta', variantes, 300, 52000)):
+    for key, filas in (('especificaciones', specs), ('opciones_venta', opciones), ('variantes_venta', variantes)):
         if filas:
-            datos[key] = _lista_acotada(filas, max_filas, max_bytes)
-            if len(datos[key]) < len(filas):
-                parciales[key] = {'total': len(filas), 'incluidos': len(datos[key])}
-    if parciales:
-        datos['secciones_parciales'] = parciales
+            datos[key] = filas
 
     precio = _precio(producto.get('price'), (('real_price', 'venta_publicada'), ('original_price', 'lista_publicada'),
                      ('min_sku_price', 'minimo'), ('max_sku_price', 'maximo'), ('currency', 'moneda')))
@@ -155,20 +143,76 @@ def _normalizar(componente, url, pid, ahora):
     return datos
 
 
-def consultar(producto_id: str) -> dict:
+def _fotos_vendedor(producto: dict) -> list[dict]:
+    """Una foto por recurso, sin confundir las URL alternativas del mismo CDN con fotos distintas."""
+    fotos = []
+    vistos = set()
+
+    def agregar(imagen, etiqueta, tipo):
+        urls = publica._imagenes(publica._mapa(imagen).get('url_list'), 1)
+        if urls and (tipo, etiqueta, urls[0]) not in vistos:
+            vistos.add((tipo, etiqueta, urls[0]))
+            fotos.append({'tipo': tipo, 'etiqueta': etiqueta, 'url': urls[0]})
+
+    guia = publica._mapa(producto.get('size_guide'))
+    agregar(guia.get('image'), 'Guía de tallas del vendedor', 'guia')
+    for imagen in _filas(producto.get('images')):
+        agregar(imagen, 'Foto del producto', 'galeria')
+    for grupo in _filas(producto.get('sale_props')):
+        for valor in _filas(grupo.get('sale_prop_values')):
+            etiqueta = publica._texto(valor.get('prop_value'), 300)
+            if etiqueta:
+                agregar(valor.get('image'), etiqueta, 'variante')
+    for bloque in _filas(producto.get('desc_blocks')):
+        agregar(bloque.get('image'), 'Detalle del vendedor', 'descripcion')
+    return fotos
+
+
+def _para_destino(ficha: dict, con_fotos: bool) -> dict:
+    """El catálogo conserva las variantes completas. El chat tiene un presupuesto por sección."""
+    if con_fotos:
+        return deepcopy(ficha)
+    salida = {k: deepcopy(v) for k, v in ficha.items() if k != 'fotos'}
+    parciales = {}
+    if 'categorias' in salida:
+        salida['categorias'] = salida['categorias'][:20]
+    texto = salida.get('descripcion', '')
+    if len(texto) > 12000:
+        salida['descripcion'] = texto[:12000]
+        parciales['descripcion_caracteres'] = {'total': len(texto), 'incluidos': 12000}
+    for grupo in salida.get('opciones_venta', []):
+        valores = grupo['valores']
+        grupo['valores'] = _lista_acotada(valores, 300, 9500)
+        if len(grupo['valores']) < len(valores):
+            grupo['total_valores'] = len(valores)
+    for key, tope, nbytes in (('especificaciones', 130, 14000), ('opciones_venta', 45, 18000), ('variantes_venta', 300, 52000)):
+        if key in salida:
+            filas = salida[key]
+            salida[key] = _lista_acotada(filas, tope, nbytes)
+            if len(salida[key]) < len(filas):
+                parciales[key] = {'total': len(filas), 'incluidos': len(salida[key])}
+    if parciales:
+        salida['secciones_parciales'] = parciales
+    return salida
+
+
+def consultar(producto_id: str, *, con_fotos: bool = False) -> dict:
     """Return a dated public listing, or a typed failure. No credentials or caller-provided URL."""
     pid = publica._pid(producto_id)
     with _candado:
         anterior = _cache.get(pid)
         if anterior is not None and anterior[0] > time.monotonic():
             _cache.move_to_end(pid)
-            return deepcopy(anterior[1])
+            return _para_destino(anterior[1], con_fotos)
     url = f'https://shop.tiktok.com/mx/pdp/{pid}'
     ahora = int(time.time())
     try:
         cuerpo, final = publica._descargar(url, pid)
         componente, canonica = publica.componente_producto(cuerpo, pid, final)
         datos = _normalizar(componente, canonica, pid, ahora)
+        datos['fotos'] = _fotos_vendedor(componente['product_info'])
+        if datos['fotos']:
+            datos['estado'] = 'disponible'
     except ErrorDominio as exc:
         estado = {'fuente_verificacion_requerida': 'verificacion_requerida',
                   'fuente_sin_datos': 'sin_datos'}.get(exc.codigo, 'no_disponible')
@@ -176,8 +220,12 @@ def consultar(producto_id: str) -> dict:
                  'url': url, 'consultado_at': ahora}
     duracion = _TTL_OK if datos['estado'] == 'disponible' else _TTL_ERROR
     with _candado:
-        _cache[pid] = (time.monotonic() + duracion, datos)
+        anterior = _cache.get(pid)
+        if anterior and anterior[1]['estado'] == 'disponible' and datos['estado'] in ('no_disponible', 'verificacion_requerida'):
+            datos = dict(anterior[1], actualizacion=datos['estado'])
+        peso = len(json.dumps(datos, ensure_ascii=False).encode('utf8'))
+        _cache[pid] = (time.monotonic() + duracion, datos, peso)
         _cache.move_to_end(pid)
-        if len(_cache) > _MAX_PRODUCTOS:
+        while len(_cache) > _MAX_PRODUCTOS or sum(v[2] for v in _cache.values()) > 8 * 1024 * 1024:
             _cache.popitem(last=False)
-    return deepcopy(datos)
+    return _para_destino(datos, con_fotos)

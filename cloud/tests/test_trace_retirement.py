@@ -177,9 +177,9 @@ class RetiroTrazasEnSyncTests(unittest.TestCase):
         self.assertEqual(json.loads(galeria), [*self.galeria_original, self.personalizada])
         self.assertEqual(revision, REV_VITRINA)
 
-    def test_galeria_limita_las_fotos_y_usa_personalizadas_si_faltan_las_principales(self) -> None:
+    def test_galeria_conserva_todas_las_personalizadas_si_faltan_las_principales(self) -> None:
         personalizadas = [{'url': sinteticos.url_imagen('g', f'123-{i}')} for i in range(13)]
-        self.assertEqual(urls_galeria(None, personalizadas), [foto['url'] for foto in personalizadas[:12]])
+        self.assertEqual(urls_galeria(None, personalizadas), [foto['url'] for foto in personalizadas])
 
     def test_el_origen_historico_lleva_procedencia_y_no_afirma_ausencia_de_enlace(self) -> None:
         with self.hub.almacen.lector() as db:

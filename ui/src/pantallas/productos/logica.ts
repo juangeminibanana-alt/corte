@@ -218,10 +218,11 @@ export function vistaDetalle(d: C.ProductoDetalleResponse): VistaDetalle {
   const ficha = d.ficha;
   const fila = d.fila;
   const muestra = d.muestras[0] ?? null;
-  const titulo = ficha?.titulo ?? fila?.titulo ?? muestra?.producto.titulo ?? null;
+  const vitrina = d.extendido?.vitrina;
+  const titulo = ficha?.titulo ?? fila?.titulo ?? muestra?.producto.titulo ?? vitrina?.titulo ?? null;
   const corto = nombreVisible(ficha?.titulo_corto ?? fila?.titulo_corto ?? muestra?.producto.titulo_corto, titulo);
-  const imagen = ficha?.imagen ?? fila?.imagen ?? muestra?.producto.imagen ?? null;
-  const tienda = fila?.tienda_nombre ?? muestra?.tienda.nombre ?? null;
+  const imagen = ficha?.imagen ?? fila?.imagen ?? muestra?.producto.imagen ?? d.extendido?.galeria?.[0] ?? null;
+  const tienda = fila?.tienda_nombre ?? muestra?.tienda.nombre ?? vitrina?.tienda_nombre ?? null;
   const tiendaKey = fila?.tienda_key ?? muestra?.tienda.tienda_key ?? null;
   // Con ficha, el resumen (Guardar imagen nombra el archivo con él) lleva también el nombre normalizado.
   const fichaNombrada = ficha && ficha.titulo_corto && ficha.titulo_corto !== corto ? { ...ficha, titulo_corto: corto } : ficha;

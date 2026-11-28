@@ -429,6 +429,8 @@ class DespachadorHub:
               L, 'lectura'),
             R('GET', 'api/productos/{product_id}/evidencia',
               lambda p: h.evidencia.leer(p.params['product_id']), L, 'lectura'),
+            R('GET', 'api/productos/{product_id}/vendedor',
+              lambda p: h.evidencia.vendedor(p.params['product_id']), L),
             R('PUT', 'api/productos/{product_id}/evidencia',
               lambda p: h.evidencia.guardar(p.params['product_id'], p.objeto(), p.ctx), E),
             R('POST', 'api/productos/{product_id}/extraer',
@@ -439,6 +441,8 @@ class DespachadorHub:
             R('GET', 'api/snapshot', self._snapshot, L, 'snapshot'),
             # ---------------------------------------------------------- estado local (✓ GET · ✓* mutaciones)
             R('GET', 'api/plan', lambda p: lo().plan_listar(p.query), L, 'lectura'),
+            R('GET', 'api/plan/vitrina', self._agenda_vitrina, X),
+            R('POST', 'api/plan/vitrina', lambda p: self._agenda_vitrina(p, activar=True), X),
             R('POST', 'api/plan', lambda p: lo().plan_crear(p.objeto(), p.ctx), E),
             R('PATCH', 'api/plan/{id}', lambda p: lo().plan_editar(p.params['id'], p.objeto(), p.ctx), E),
             R('DELETE', 'api/plan/{id}', lambda p: lo().plan_borrar(p.params['id'], entero(p.query, 'rev', minimo=0),
@@ -583,6 +587,18 @@ class DespachadorHub:
         if marketplace is None:
             raise ErrorDominio('no_encontrado', MSG_NO_ENCONTRADO, http=404)
         return marketplace.buscar(p.query)
+
+    def _agenda_vitrina(self, p: Peticion, activar: bool = False) -> Json:
+        vitrina = getattr(self.hub, 'showcase', None)
+        if vitrina is None:
+            raise ErrorDominio('no_encontrado', 'La agenda de vitrina requiere la conexión de TikTok Shop.', http=404)
+        if not activar:
+            return vitrina.estado_agenda()
+        p.objeto(set())
+        resultado = vitrina.planificar_vitrina()
+        if resultado['creados'] or resultado['agendados']:
+            self.hub.bus.notificar_cambio(self.hub.almacen.versiones(), ['local', 'muestras', 'productos', 'tiendas'])
+        return resultado
 
     def _vitrina_creator(self, p: Peticion, accion: str | None = None) -> Json:
         vitrina = getattr(self.hub, 'showcase', None)

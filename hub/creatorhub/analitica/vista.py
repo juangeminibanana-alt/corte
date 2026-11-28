@@ -38,12 +38,12 @@ from . import filtros as F
 from . import reglas as R
 from .display import DatosDisplay as DisplayDatos
 from .imagenes import ResolutorImagenes
+from ..imagenes.claves import clave_foto_vitrina, url_permitida
 
 Json = dict[str, Any]
 _MAX_FECHA = dt.date.max
 
 # ------------------------------------------------------------------ rev. 4: textos de la ficha completa de producto
-MAX_GALERIA = 12                        # = imagenes.claves.MAX_GALERIA (fotos de la galería de vitrina por producto)
 AGOTADO: frozenset[str] = frozenset({'SOLD_OUT', 'OUT_OF_STOCK'})
 TEXTO_MOTIVO_SKU: dict[str, str] = {
     'IS_PREORDER': 'Es preventa: no tiene muestra gratis', 'IS_GIFT': 'Es un regalo: no tiene muestra gratis',
@@ -1125,16 +1125,17 @@ class Vista:
             urls = json.loads(v['galeria_json']) if v and v['galeria_json'] else []
         except ValueError:
             urls = []
-        n = min(len(urls) if isinstance(urls, list) else 0, MAX_GALERIA)
-        self.img.cargar([f'g:{pid}-{i}' for i in range(n)])
-        return [u for u in (self.img.url('g', f'{pid}-{i}') for i in range(n)) if u]
+        claves = [clave_foto_vitrina(pid, i, url) for i, url in enumerate(urls) if url_permitida(url)] if isinstance(urls, list) else []
+        self.img.cargar(f'{tipo}:{ref}' for tipo, ref in claves)
+        return [url for tipo, ref in claves if (url := self.img.url(tipo, ref))]
 
     def vitrina_extendida(self, pid: str) -> Json | None:
         v = self.fila('SELECT * FROM vitrina WHERE product_id = ?', (pid,))
         if v is None:
             return None
         inv = v['inventario']
-        return {'inventario': inv, 'con_existencias': (True if inv == 'IN_STOCK' else False if inv in AGOTADO else None),
+        return {'titulo': v['titulo'], 'tienda_nombre': v['tienda_nombre'], 'enlace': v['enlace'],
+                'inventario': inv, 'con_existencias': (True if inv == 'IN_STOCK' else False if inv in AGOTADO else None),
                 'precio_lista_min_centavos': v['precio_min_centavos'], 'precio_lista_max_centavos': v['precio_max_centavos'],
                 'precio_venta_min_centavos': v['precio_desc_min_centavos'],
                 'precio_venta_max_centavos': v['precio_desc_max_centavos'],

@@ -7,8 +7,9 @@ import {
 import { Pantalla } from '@/app';
 import { AvatarCuenta, Foto, useToast } from '@/componentes';
 import { useConsulta, useSesion } from '@/datos';
-import { esPendiente, formato, hoyLocal } from '@/dominio';
-import { PARAMS_PENDIENTES, useAhora } from '../../raiz/datosMarco';
+import { formato, hoyLocal } from '@/dominio';
+import { useAhora } from '../../raiz/datosMarco';
+import { useGrabaciones } from '../flujos/agenda/useGrabaciones';
 import { esNube, cerrarSesionNube } from '../../nube/entorno';
 import css from './Espacio.module.css';
 
@@ -30,33 +31,30 @@ function Accesos({ titulo, items }: { titulo: string; items: Acceso[] }): ReactE
 }
 
 function GrabacionesPendientes(): ReactElement {
-  const consulta = useConsulta('muestras', PARAMS_PENDIENTES);
+  const consulta = useGrabaciones();
   const hoy = hoyLocal(useAhora(60_000));
-  const grabaciones = (consulta.datos?.items ?? []).flatMap(muestra => {
-    const fecha = muestra.avance.fecha_planeada;
-    return esPendiente(muestra) && muestra.avance.etapa === 'planeada' && fecha ? [{ muestra, fecha }] : [];
-  }).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const grabaciones = consulta.items;
   return <section className={css.programacion} aria-labelledby="contenido-grabaciones">
     <div className={css.filaTitulo}>
       <h2 id="contenido-grabaciones">Grabaciones pendientes</h2>
       <a href="#/muestras/agenda">Ver agenda <ArrowRight size={16} aria-hidden="true" /></a>
     </div>
     {consulta.error && <div className={css.estado} role="status">
-      <p>{consulta.datos ? 'No pudimos actualizar las grabaciones. Mostramos la última lista disponible.' : 'No pudimos cargar tus grabaciones.'}</p>
+      <p>{consulta.listo || grabaciones.length > 0 ? 'No pudimos actualizar las grabaciones. Mostramos la última lista disponible.' : 'No pudimos cargar tus grabaciones.'}</p>
       <button type="button" className={css.textual} onClick={() => void consulta.refrescar()}>Reintentar</button>
     </div>}
-    {!consulta.error && consulta.fuente === 'copia' && <p className={css.estado} role="status">Agenda guardada en este dispositivo</p>}
-    {grabaciones.length > 0 ? <ol className={css.grabaciones}>{grabaciones.slice(0, 4).map(({ muestra, fecha }) =>
-      <li key={muestra.application_id}><a href={'#/muestras/m/' + encodeURIComponent(muestra.application_id)}>
-        {muestra.producto.imagen && <Foto url={muestra.producto.imagen} alt="" anchoCss={56} proporcion="1:1" className={css.fotoPrenda!} />}
+    {!consulta.error && consulta.guardada && <p className={css.estado} role="status">Agenda guardada en este dispositivo</p>}
+    {grabaciones.length > 0 ? <ol className={css.grabaciones}>{grabaciones.slice(0, 4).map(({ id, ruta, fecha, imagen, titulo, detalle }) =>
+      <li key={id}><a href={'#' + ruta}>
+        {imagen && <Foto url={imagen} alt="" anchoCss={56} proporcion="1:1" className={css.fotoPrenda!} />}
         <div className={css.concepto}>
           <time dateTime={fecha}>{fecha === hoy ? 'Hoy · ' : fecha < hoy ? 'Atrasada · ' : ''}{formato.fechaConDia(fecha)}</time>
-          <strong>{muestra.producto.titulo_corto || muestra.producto.titulo || 'Prenda ' + muestra.producto.product_id}</strong>
-          {muestra.tienda.nombre && <small>{muestra.tienda.nombre}</small>}
+          <strong>{titulo}</strong>
+          {detalle && <small>{detalle}</small>}
         </div>
         <ChevronRight size={20} className={css.flecha} aria-hidden="true" />
       </a></li>)}</ol>
-      : consulta.datos ? <div className={css.estado}>
+      : consulta.listo && !consulta.error ? <div className={css.estado}>
         <p>Todavía no hay prendas con fecha de grabación.</p><a href="#/muestras/plan">Planear prendas <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
       : !consulta.error && <p className={css.estado} role="status">Consultando grabaciones…</p>}

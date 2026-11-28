@@ -90,6 +90,7 @@ function ListaVitrina(p: PropsVitrina & {
   const [confirmacion, confirmar] = useState<{ accion: Accion; ids: string[]; scope: string } | null>(null);
   const [generar, setGenerar] = useState<{ producto: Producto; scope: string } | null>(null);
   const lectura = useRef(0);
+  const cursoresLeidos = useRef(new Set<string>());
   const escribiendo = useRef(false);
 
   const cargar = useCallback(async (siguiente?: string, anterior?: string | null) => {
@@ -115,11 +116,16 @@ function ListaVitrina(p: PropsVitrina & {
       const pagina = await transporte.obtener('/api/catalogo/vitrina?' + params.toString()) as Pagina | null;
       if (numero !== lectura.current) return;
       if (!pagina || !Array.isArray(pagina.productos)) throw new Error('Vitrina');
+      if (!siguiente) cursoresLeidos.current.clear();
+      else cursoresLeidos.current.add(siguiente);
       setProductos(previos => [...new Map(
         [...(siguiente ? previos : []), ...pagina.productos].map(x => [x.product_id, x]),
       ).values()]);
       setScope(actual);
-      setCursor(pagina.cursor_siguiente === siguiente ? null : pagina.cursor_siguiente);
+      if (pagina.cursor_siguiente && cursoresLeidos.current.has(pagina.cursor_siguiente)) {
+        setErrorLectura('TikTok repitió una página. Actualiza la vitrina para continuar la lectura.');
+        setCursor(null);
+      } else setCursor(pagina.cursor_siguiente);
     } catch (err) {
       if (numero === lectura.current) {
         setScope(null);
@@ -196,6 +202,7 @@ function ListaVitrina(p: PropsVitrina & {
               <Boton variante="secundario" deshabilitado={ocupado} alPulsar={() => { setSeleccion([]); void cargar(); }}>
                 {live ? 'Actualizar productos para LIVE' : 'Actualizar vitrina'}
               </Boton>
+              {!live && <a href="#/muestras/agenda">Programar videos</a>}
             </div>
             {puedeEditar ? (
               <form className={css.formulario} onSubmit={agregar}>
@@ -222,7 +229,8 @@ function ListaVitrina(p: PropsVitrina & {
                 const marcada = seleccion.includes(x.product_id);
                 return <li className={css.fila} key={x.product_id}>
                   <div className={css.cuerpo}>
-                    <h2>{nombre}</h2>
+                    <h2>{!live && idValido.test(x.product_id)
+                      ? <a href={'#/productos/' + x.product_id}>{nombre}</a> : nombre}</h2>
                     <p>{[x.tienda, precio(x), x.product_id].filter(Boolean).join(' · ')}</p>
                     {live && x.estado_agregado ? <p>{estadosLive[x.estado_agregado]}</p> : null}
                     {puedeEditar ? <Casilla marcada={marcada} etiqueta={`Seleccionar ${nombre}`}

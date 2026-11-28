@@ -59,9 +59,10 @@ from . import clasificador as cl
 from . import planificador as plan
 from .comun import fecha_local, huella, norm_estado, norm_tienda, parse_monto, parse_rango
 from .errores import ErrorApi, ErrorAuthTransitorio, ErrorDominio, ErrorRed
-from .imagenes.claves import url_permitida
+from .imagenes.claves import clave_foto_vitrina, url_permitida
 from .interfaces import ContextoSync, Dependencias, Json, PedidoImagen, Sincronizador
-from .sincronizador_ficha import MAX_GALERIA, ORDEN_FASES, TEXTOS_FASES, FasesFicha
+from .local.agenda_vitrina import reconciliar as conciliar_agenda_vitrina
+from .sincronizador_ficha import ORDEN_FASES, TEXTOS_FASES, FasesFicha
 from .sincronizador_videos import PasoVideosTikTok
 
 _log = logging.getLogger('creatorhub.sincronizador')
@@ -228,8 +229,6 @@ def urls_galeria(main_images: Any, customized_main_images: Any = None) -> list[s
             url = imagen.get('url') if isinstance(imagen, dict) else None
             if isinstance(url, str) and url_permitida(url):
                 por_huella.setdefault(huella_url(url), url)
-                if len(por_huella) == MAX_GALERIA:
-                    return list(por_huella.values())
     return list(por_huella.values())
 
 
@@ -1571,9 +1570,9 @@ class _Sincronizador(FasesFicha, PasoVideosTikTok):
         mutaciones = self._leer_cursor(VITRINA_MUTACIONES)
         completa = False
         total_esperado = 0
-        productos_vistos: set[str] = set()
+        productos_vistos: dict[str, tuple[str | None, str | None]] = {}
         muestras = {r[0] for r in self._leer('SELECT DISTINCT product_id FROM muestras')}
-        for _ in range(100):
+        while True:
             q: dict[str, Any] = {'page_size': 20, 'origin': 'SHOWCASE'}
             if token:
                 q['page_token'] = token
@@ -1592,13 +1591,13 @@ class _Sincronizador(FasesFicha, PasoVideosTikTok):
                 for p in prods:
                     if not isinstance(p, dict) or not isinstance(p.get('id'), str) or not RE_ID_IMAGEN.fullmatch(p['id']):
                         continue
-                    productos_vistos.add(p['id'])
                     pr = p.get('price') or {}
                     op, dp = pr.get('original_price') or {}, pr.get('seller_discount_price') or {}
                     pp = pr.get('platform_discount_price') or {}              # rev. 4
                     st = p.get('status') or {}
                     colab = p.get('collaboration') or {}
                     nombre = (p.get('shop') or {}).get('name')
+                    productos_vistos[p['id']] = (p.get('title'), norm_tienda(nombre))
                     adicion = p.get('addition')
                     personalizadas = adicion.get('customized_main_images') if isinstance(adicion, dict) else None
                     galeria = urls_galeria(p.get('main_images'), personalizadas)
@@ -1650,7 +1649,8 @@ class _Sincronizador(FasesFicha, PasoVideosTikTok):
                                    (p.get('id'), *fila, galeria_json, self.sid, self.ahora))
                     if p.get('id') and RE_ID_IMAGEN.match(str(p['id'])):
                         # rev. 4: galería diferida ('g:<id>-<n>'): solo se registra; se baja cuando alguien abre la ficha
-                        pedidos += [PedidoImagen('g', f"{p['id']}-{n}", u, 2, 'galeria') for n, u in enumerate(galeria)]
+                        pedidos += [PedidoImagen(*clave_foto_vitrina(p['id'], n, u), u, 2, 'galeria')
+                                    for n, u in enumerate(galeria)]
                     if url and p.get('id'):
                         ficha = db.execute('SELECT imagen_url, consultado_at FROM productos WHERE product_id=?',
                                            (p['id'],)).fetchone()
@@ -1667,9 +1667,10 @@ class _Sincronizador(FasesFicha, PasoVideosTikTok):
             if not token:
                 completa = len(productos_vistos) == total and len(productos_vistos) >= total_esperado
                 break
-            if not prods or not isinstance(token, str) or token in vistos:
+            if not prods or len(productos_vistos) != total or not isinstance(token, str) or token in vistos:
                 break
             vistos.add(token)
+        agenda = None
         with self._tx() as db:
             version = db.execute('SELECT valor FROM sync_cursores WHERE clave=?', (VITRINA_MUTACIONES,)).fetchone()
             if completa and mutaciones == (version[0] if version else None):
@@ -1681,6 +1682,12 @@ class _Sincronizador(FasesFicha, PasoVideosTikTok):
                 self._poner_cursor(db, 'vitrina.at', str(self.ahora), self.ahora)
                 self._poner_cursor(db, 'vitrina.rev', REV_VITRINA, self.ahora)
                 db.execute("DELETE FROM sync_cursores WHERE clave = 'vitrina.error'")
+                assert self._c is not None
+                agenda = conciliar_agenda_vitrina(db, productos_vistos, self._c.ctx.open_id, self.ahora)
+                if agenda and (agenda['creados'] or agenda['agendados']):
+                    self.alm.subir_local_rev(db)
+        if agenda and (agenda['creados'] or agenda['agendados']):
+            self.bus.notificar_cambio(self.alm.versiones(), ['local', 'muestras', 'productos', 'tiendas'])
         self.cambios += nuevos_v + cambios_v
         self._avance('vitrina', 1.0, hechos=total)
         return nuevos_v, cambios_v, total

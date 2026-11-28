@@ -84,6 +84,14 @@ def ref_galeria(product_id: str, n: int) -> str:
     return ref
 
 
+def clave_foto_vitrina(pid: str, n: int, url: str) -> tuple[str, str]:
+    """Conserva las doce claves históricas y usa la clave de evidencia para las fotos adicionales."""
+    ref = f'{pid}-{n}'
+    if ref_valido('g', ref):
+        return 'g', ref
+    return 'e', f'{pid}-{huella_url(url)[:16]}'
+
+
 def clave(tipo: str, ref_id: str) -> str:
     """'p:<product_id>', 'a:cuenta', 'g:<product_id>-<n>', 'm:<product_id>' o 'v:<video_id>'. ValueError si no vale."""
     if not ref_valido(tipo, ref_id):

@@ -171,7 +171,7 @@ class VitrinaTests(unittest.TestCase):
             lector_vitrina = SimpleNamespace(
                 _leer_cursor=cursor, _leer=lambda _: [], _llamar=pagina, _tx=lambda: self.db,
                 _encolar=Mock(), _poner_cursor=_Sincronizador._poner_cursor, _avance=Mock(),
-                sid=2, ahora=55, cambios=0, alm=self.almacen)
+                sid=2, ahora=55, cambios=0, alm=self.almacen, _c=SimpleNamespace(ctx=SimpleNamespace(open_id='user-test')))
             return _Sincronizador._paso_vitrina(lector_vitrina)
 
         def pagina_superpuesta(*args):
@@ -264,3 +264,15 @@ class VitrinaHttpTests(unittest.TestCase):
                             headers={**self.headers, 'X-Corte-Cache-Scope': scope})
         self.assertEqual(r.status_code, 409)
         self.hub.despachador.despachar.assert_not_called()
+
+    def test_activacion_de_agenda_exige_el_alcance_del_titular(self):
+        ruta = '/api/plan/vitrina'
+        scope = self.owner.get('/api/cloud/session', base_url=self.base).json['cache_scope']
+        self.hub.despachador.despachar.reset_mock()
+        for cabecera in ({}, {'X-Corte-Cache-Scope': 'a' * 64}):
+            r = self.owner.post(ruta, json={}, base_url=self.base, headers={**self.headers, **cabecera})
+            self.assertEqual(r.status_code, 409)
+        self.hub.despachador.despachar.assert_not_called()
+        r = self.owner.post(ruta, json={}, base_url=self.base, headers={**self.headers, 'X-Corte-Cache-Scope': scope})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.hub.despachador.despachar.call_args.args[:2], ('POST', ruta))

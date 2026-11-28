@@ -1,6 +1,24 @@
 /* Agenda (01 §4.4; 02 §7; familia de Muestras.png: tarjetas surface-1 de radio 16 con foto, cifras en Geist Mono). */
 
 /* ------------------------------------------------------------------ navegación de periodo */
+.planVitrina, .tarjetaProducto {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); color: var(--text-1); background: var(--surface-1);
+}
+.planVitrina > div { flex: 1 1 18rem; }
+.planVitrina h2 { margin: 0; font-size: var(--text-title3-size); }
+.planVitrina p { margin: 0; color: var(--text-2); }
+.planVitrina > p { flex-basis: 100%; }
+.planVitrina [role='alert'] { color: var(--crit-fg); }
+.tarjetaProducto { flex-direction: column; align-items: stretch; min-width: 0; }
+.tarjetaProducto a { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: var(--space-2);
+  font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.tarjetaProducto a small { display: block; color: var(--text-2); font-size: var(--text-caption-size); }
+.tarjetaProducto > div, .tarjetaProducto form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.tarjetaProducto form label { display: grid; gap: var(--space-1); }
+.tarjetaProducto form input, .tarjetaProducto form button { min-height: 44px; font: inherit; color: inherit; }
+.tarjetaProducto form input { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 .navegacion {
   display: flex;
   flex-wrap: wrap;
@@ -26,6 +44,9 @@
 .segmentado {
   min-width: 200px;
 }
+.irFecha { display: flex; align-items: center; gap: var(--space-2); color: var(--text-2); }
+.irFecha input { color: var(--text-1); background: var(--surface-1); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm); min-height: 44px; max-width: 100%; padding-inline: var(--space-2); font: inherit; }
 
 /* ------------------------------------------------------------------ tira semanal con capacidad */
 .tira {

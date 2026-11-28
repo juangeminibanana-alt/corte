@@ -26,7 +26,7 @@ it('permite planificar una grabación, preparar el guion, publicar y consultar a
   expect(screen.getByText('Todavía no hay prendas con fecha de grabación.')).toBeTruthy();
   expect(destinos('Planificar y grabar')).toEqual(['#/muestras/plan', '#/muestras/agenda', '#/muestras/sesion']);
   expect(destinos('Ideas y guiones')).toEqual(['#/tendencias', '#/ia']);
-  expect(destinos('Biblioteca de videos')).toEqual(['#/videos?segmento=todos', '#/videos']);
+  expect(destinos('Biblioteca de videos')).toEqual(['#/videos?segmento=todos', '#/videos', '#/crear/publicidad']);
 });
 
 it('ordena las grabaciones pendientes por fecha y abre cada ficha desde la cola', () => {

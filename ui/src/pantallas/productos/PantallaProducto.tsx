@@ -24,6 +24,7 @@ import { FichaPrecio, ListaNotas, TarjetaMuestra } from '@/bloques';
 import { abrirExterno, copiarTexto } from '@/plataforma';
 import { esNube } from '../../nube/entorno';
 import { EvidenciaProducto } from './EvidenciaProducto';
+import { PublicacionVendedor } from './PublicacionVendedor';
 import { CargaDetalle, ErrorVista } from './Estados';
 import {
   BloqueMuestraExtendida, ChipsVitrina, GaleriaProducto, Seccion, SeccionComision, SeccionOrigen, SeccionParecidos,
@@ -154,7 +155,7 @@ function Contenido(p: { d: C.ProductoDetalleResponse; compacta: boolean; ancho: 
   }, [productos.datos, d.product_id, vista.nombre]);
   const videos = [...d.videos].sort((a, b) => b.comision_estimada_centavos - a.comision_estimada_centavos);
   const r = fila ? Math.round(fila.pedidos * fila.tasa_reembolso) : 0;
-  const enlace = d.ficha?.enlace ?? null;
+  const enlace = d.ficha?.enlace ?? d.extendido?.vitrina?.enlace ?? null;
 
   const extendido = extendidoDe(d);
   const foto = (
@@ -307,7 +308,7 @@ function Contenido(p: { d: C.ProductoDetalleResponse; compacta: boolean; ancho: 
           {vista.tituloCompleto ? <p className={cx(css.tituloCompleto)}>{vista.tituloCompleto}</p> : null}
           {d.ficha ? (
             <DatosFicha d={d} ficha={d.ficha} />
-          ) : (
+          ) : d.extendido?.vitrina ? null : (
             <p className={cx(css.sinFicha)} data-sin-ficha="">
               <Icono nombre="Info" tamano={18} />
               <span>{T.sinFicha}</span>
@@ -322,6 +323,7 @@ function Contenido(p: { d: C.ProductoDetalleResponse; compacta: boolean; ancho: 
           <IdProducto id={d.product_id} />
         </div>
       </div>
+      {esNube() && <PublicacionVendedor key={d.product_id} id={d.product_id} />}
       {conComision || conPrecio ? (
         <div className={cx(css.dosTarjetas)} data-solo={conComision && conPrecio ? undefined : ''}>
           <SeccionComision d={d} />

@@ -49,6 +49,8 @@ export interface DatosTrabajo {
   /** Error sin datos que mostrar (con datos en caché, la vista sigue usable). */
   error: ErrorHub | null;
   listo: boolean;
+  planesListos: boolean;
+  errorPlanes: ErrorHub | null;
   refrescar(): void;
 }
 
@@ -71,6 +73,8 @@ export function useDatosTrabajo(): DatosTrabajo {
       refrescando: muestras.refrescando,
       error: muestras.datos === undefined ? muestras.error : null,
       listo: muestras.datos !== undefined,
+      planesListos: plan.datos !== undefined,
+      errorPlanes: plan.error,
       refrescar: () => {
         void muestras.refrescar();
         void plan.refrescar();

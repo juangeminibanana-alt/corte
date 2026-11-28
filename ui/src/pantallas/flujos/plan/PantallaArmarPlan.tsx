@@ -163,7 +163,7 @@ export function PantallaArmarPlan(): ReactElement {
   } else {
     const n = incluidas.length;
     // «Repartir todo de nuevo»: las planeadas que se van a repartir no ocupan hoy (la vista previa las vuelve a poner).
-    const lugaresHoy = lugaresLibres(hoy, capacidad, dias, datos.pendientes, e.modoRehacer === 'todo' ? new Set(incluidas) : undefined);
+    const lugaresHoy = lugaresLibres(hoy, capacidad, dias, datos.pendientes, e.modoRehacer === 'todo' ? new Set(incluidas) : undefined, datos.planes);
     const despuesDeLas6 = horaLocal(ahora).h >= 18;
     const rompe = resultado.rompe_promesa.length > 0;
     const vacio = resultado.termina === null ? motivoVacio(dias, e.modoRehacer, candidatas, n) : null;
@@ -287,6 +287,7 @@ export function PantallaArmarPlan(): ReactElement {
   return (
     <Pantalla titulo={titulo} lista={datos.listo} className={cx(comun.pantalla, datos.refrescando && comun.refrescando)}>
       {encabezado}
+      {!exito && <a href="#/muestras/agenda">Programar los videos de mi vitrina</a>}
       {cuerpo}
       <ReservaCapas />
     </Pantalla>

@@ -25,6 +25,8 @@ from creatorhub.errores import ErrorDominio
 from creatorhub.imagenes import claves
 from creatorhub.interfaces import Contexto, CTX_UI
 from creatorhub.productos_evidencia import ServicioEvidencia
+from creatorhub.sincronizador import urls_galeria
+from creatorhub.sincronizador_ficha import FasesFicha, ResultadoFase
 
 
 class PendingImages:
@@ -99,6 +101,50 @@ class ProductEvidenceTests(unittest.TestCase):
         self.assertEqual(result['rev'], 0)
         self.assertIsNone(result['tabla_tallas'])
         self.assertIsNone(result['resenas'])
+
+    def test_vitrina_sin_muestra_usa_fuente_por_id_e_imagen_privada(self):
+        with self.store.escritor() as db:
+            db.execute("INSERT INTO vitrina(product_id,titulo,tienda_nombre,actualizado_at) VALUES('174','Camisa','Tienda',?)", (self.now,))
+        url = 'https://p.tiktokcdn.com/azul.jpg'
+        with patch('creatorhub.chat_ficha_publica.consultar', return_value={
+                'producto_id':'174', 'estado':'disponible', 'descripcion':'Lino',
+                'fotos':[{'tipo':'variante','etiqueta':'Azul','url':url}]}) as fuente:
+            with self.assertRaises(ErrorDominio):
+                self.service.vendedor('999')
+            fuente.assert_not_called()
+            resultado = self.service.vendedor('174')
+            fuente.assert_called_once_with('174', con_fotos=True)
+        self.assertEqual(resultado['descripcion'], 'Lino')
+        self.assertRegex(resultado['fotos'][0]['url'], r'^/img/e/174-[0-9a-f]{16}\?v=0$')
+        self.assertNotIn(url, json.dumps(resultado))
+        ficha = self.analytics.producto_detalle('174')
+        self.assertEqual(ficha['extendido']['vitrina']['titulo'], 'Camisa')
+        self.assertEqual(ficha['muestras'], [])
+
+    def test_galeria_completa_y_todas_las_etiquetas_en_la_sync_completa(self):
+        pid = '900'
+        galeria = urls_galeria([{'url': f'https://p.tiktokcdn.com/{i}.jpg'} for i in range(18)])
+        self.assertEqual(len(galeria), 18)
+        with self.store.escritor() as db:
+            db.executemany('INSERT INTO vitrina(product_id,actualizado_at) VALUES(?,?)',
+                           ((str(i), self.now) for i in range(900, 965)))
+            db.execute('UPDATE vitrina SET galeria_json=? WHERE product_id=?', (json.dumps(galeria), pid))
+        from creatorhub.interfaces import PedidoImagen
+        self.images.encolar([PedidoImagen(*claves.clave_foto_vitrina(pid, i, url), url, 2, 'galeria')
+                             for i, url in enumerate(galeria)])
+        fotos = self.analytics.producto_detalle(pid)['extendido']['galeria']
+        self.assertEqual(len(fotos), 18)
+        self.assertIn('/img/g/900-11?', fotos[11])
+        self.assertIn('/img/e/900-', fotos[12])
+        fases = FasesFicha()
+        fases.ahora, fases.tipo, fases.alm = self.now, 'completa', self.store
+        def leer(sql, params):
+            with self.store.lector() as db:
+                return db.execute(sql, params).fetchall()
+        fases._leer, fases._tx = leer, self.store.escritor
+        fases._llamar = Mock(return_value={'label': {'can_apply': False}})
+        fases._fase_etiquetas(ResultadoFase())
+        self.assertEqual(fases._llamar.call_count, 65)
 
     def test_image_queue_failure_preserves_commit_and_retry_with_current_revision_is_idempotent(self):
         document = self.document()

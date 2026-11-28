@@ -2,9 +2,10 @@ import { Pantalla } from '@/app';
 import { Boton, Icono } from '@/componentes';
 import type { FechaLocal, VideoCatalogo } from '@/contrato';
 import { useConsulta, useSesion } from '@/datos';
-import { esPendiente, formato, hoyLocal } from '@/dominio';
+import { formato, hoyLocal } from '@/dominio';
+import { useGrabaciones } from '../flujos/agenda/useGrabaciones';
 import { FotoBase } from '../../componentes/Foto';
-import { PARAMS_PENDIENTES, useAhora } from '../../raiz/datosMarco';
+import { useAhora } from '../../raiz/datosMarco';
 import { EnlaceOriginal } from '../../componentes/EnlaceOriginal';
 import { videoPublicoDisplay, type Feed } from './cuenta';
 import css from './inicio.module.css';
@@ -122,19 +123,19 @@ function VentasDelDia({ hoy, sinVideosPublicos }: { hoy: FechaLocal; sinVideosPu
 }
 
 function AgendaDelDia({ hoy }: { hoy: FechaLocal }) {
-  const muestras = useConsulta('muestras', PARAMS_PENDIENTES);
-  const planeadas = muestras.datos?.items.filter(m => esPendiente(m) && m.avance.etapa === 'planeada' && m.avance.fecha_planeada === hoy);
-  const primera = planeadas?.[0];
+  const agenda = useGrabaciones();
+  const planeadas = agenda.items.filter(p => p.fecha === hoy);
+  const primera = planeadas[0];
   return <section className={css.agenda} aria-labelledby="inicio-grabacion">
     <h3 id="inicio-grabacion">Por grabar hoy</h3>
-    {primera && planeadas ? <>
+    {primera ? <>
       <strong>{planeadas.length === 1 ? '1 prenda en tu agenda' : formato.numero(planeadas.length) + ' prendas en tu agenda'}</strong>
-      <a className={css.muestra} href={'#/muestras/m/' + encodeURIComponent(primera.application_id)}>
-        <Icono nombre="Shirt" tamano={18} /><span>{primera.producto.titulo_corto || primera.producto.titulo || 'Ver muestra'}</span><Icono nombre="ArrowRight" tamano={16} />
+      <a className={css.muestra} href={'#' + primera.ruta}>
+        <Icono nombre="Shirt" tamano={18} /><span>{primera.titulo}</span><Icono nombre="ArrowRight" tamano={16} />
       </a>
-    </> : <p role="status">{planeadas ? 'No hay grabaciones planeadas para hoy.' : muestras.error ? 'No pudimos leer tu agenda.' : 'Consultando tu agenda…'}</p>}
-    {planeadas && (muestras.fuente === 'copia' || muestras.error) && <p className={css.fuente}>Agenda guardada en el dispositivo</p>}
-    {!planeadas && muestras.error && <Boton tamano="sm" alPulsar={() => void muestras.refrescar()}>Reintentar agenda</Boton>}
+    </> : <p role="status">{agenda.error ? 'No pudimos leer tu agenda.' : agenda.listo ? 'No hay grabaciones planeadas para hoy.' : 'Consultando tu agenda…'}</p>}
+    {(agenda.guardada || (primera && agenda.error)) && <p className={css.fuente}>Agenda guardada en el dispositivo</p>}
+    {agenda.error && <Boton tamano="sm" alPulsar={agenda.refrescar}>Reintentar agenda</Boton>}
     <div className={css.accionesAgenda}><a className={css.enlace} href="#/muestras/agenda">Agenda <Icono nombre="ArrowRight" tamano={16} /></a>
       <a className={css.enlace} href="#/muestras/plan">Plan de prendas</a></div>
   </section>;

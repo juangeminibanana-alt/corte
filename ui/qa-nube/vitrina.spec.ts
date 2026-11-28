@@ -27,6 +27,17 @@ function prepararLectura(): void {
   });
 }
 
+test('cada página de la vitrina enlaza los productos por ID a su ficha completa y la agenda', async () => {
+  obtener.mockImplementation(async (ruta: string) => ruta === '/api/cloud/session' ? { cache_scope: scope }
+    : ruta.includes('cursor=dos') ? { productos: [{ ...producto, product_id: '456', titulo: 'Camisa' }], cursor_siguiente: null, total: 2 }
+    : { productos: [producto], cursor_siguiente: 'dos', total: 2 });
+  render(createElement(Vitrina, props));
+  expect((await screen.findByRole('link', { name: producto.titulo })).getAttribute('href')).toBe('#/productos/123');
+  fireEvent.click(screen.getByRole('button', { name: 'Cargar más productos' }));
+  expect((await screen.findByRole('link', { name: 'Camisa' })).getAttribute('href')).toBe('#/productos/456');
+  expect(screen.getByRole('link', { name: 'Programar videos' }).getAttribute('href')).toBe('#/muestras/agenda');
+});
+
 test('pide confirmación, pasa el scope de lectura y presenta los fallos parciales', async () => {
   prepararLectura();
   pedir.mockResolvedValueOnce({ resultados: [

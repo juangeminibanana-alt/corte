@@ -303,6 +303,31 @@ class ServicioEvidencia:
             respuesta['meta_imagenes'] = img.meta_para(respuesta)
             return respuesta
 
+    def vendedor(self, product_id: str) -> Json:
+        from .analitica.imagenes import ResolutorImagenes
+        from .chat_ficha_publica import consultar
+
+        pid = producto_id(product_id)
+        epoca = self.almacen.epoca()
+        with self.almacen.lector() as conn:
+            _producto_existe(conn, pid)
+        ficha = consultar(pid, con_fotos=True)
+        # La cuenta puede cambiar durante la lectura de TikTok. Sólo su hub registra fotos.
+        with self._candado if self._candado is not None else contextlib.nullcontext():
+            if self.almacen.epoca() != epoca:
+                raise ErrorDominio('cuenta_cambio_sin_aplicar', 'Actualiza la cuenta conectada.', http=409)
+            with self.almacen.lector() as conn:
+                _producto_existe(conn, pid)
+            fotos = ficha.pop('fotos', [])
+            refs = [referencia_imagen(pid, f['url'], 'vendedor') for f in fotos]
+            pedidos = {ref: PedidoImagen('e', ref, f['url'], 1, 'evidencia') for ref, f in zip(refs, fotos)}
+            self.imagenes.encolar(list(pedidos.values()))
+            with self.almacen.lector() as conn:
+                img = ResolutorImagenes(conn)
+                img.cargar('e:' + ref for ref in refs)
+                ficha['fotos'] = [dict(f, url=url) for f, ref in zip(fotos, refs) if (url := img.url('e', ref))]
+        return ficha
+
     def resenas(self, product_id: str, query: Mapping[str, str]) -> Json:
         from .analitica.imagenes import ResolutorImagenes
         pid = producto_id(product_id)

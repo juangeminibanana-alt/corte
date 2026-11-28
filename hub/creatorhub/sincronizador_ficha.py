@@ -13,7 +13,8 @@ cuenta), que se propagan como en cualquier paso.
                   del cumplimiento (y si falla, el otro tipo). Así sale su SKU y su variante. Máx. 30 por sync; si falla,
                   se reintenta a 1, 2, 4… días (máx. 5 intentos).
   2. etiquetas    GET 202412/samples/labels?product_id= para los productos en vitrina, con muestra o recuperados:
-                  can_apply, status, application_id, reach_limit y sample_sku_list. TTL 72 h (24 h si falló), máx. 60.
+                  can_apply, status, application_id, reach_limit y sample_sku_list. TTL 72 h (24 h si falló);
+                  hasta 60 por incremental y todos los pendientes por sincronización completa.
   3. dirigidas    POST 202405/target_collaborations/search (query page_size, body {shop_id}) para las tiendas con
                   shop_id (de cumplimientos): planes dirigidos y, por producto, commission.rate (centésimas de % =
                   puntos base) y amount. Semanal (24 h si falló), máx. 50 tiendas por sync.
@@ -292,7 +293,7 @@ class FasesFicha:
                OR e.consultado_at <= ? - CASE WHEN e.error_codigo IS NULL THEN ? ELSE ? END
             ORDER BY e.consultado_at IS NOT NULL, e.consultado_at, COALESCE(s.n, 0) DESC, x.product_id""",
                            (self.ahora, TTL_ETIQUETAS_S, TTL_ERROR_S))
-        for pid in self._ids(filas, MAX_ETIQUETAS):
+        for pid in self._ids(filas, len(filas) if self.tipo == 'completa' else MAX_ETIQUETAS):
             try:
                 d = self._llamar('GET', P_ETIQUETAS, {'product_id': pid})
             except ErrorApi as e:

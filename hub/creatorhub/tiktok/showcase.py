@@ -1,11 +1,15 @@
 """Catálogo de vitrina y LIVE, y operaciones de vitrina de la cuenta Creator."""
 from __future__ import annotations
 
+import json
 import re
+import sqlite3
 from typing import Any, Callable, Literal, Mapping
 
 from ..errores import ErrorApi, ErrorDominio
+from ..comun import norm_tienda
 from ..imagenes.claves import ref_valido
+from ..local import agenda_vitrina
 from ..interfaces import Almacen, Boveda, ClienteTikTok, ContextoSync, Json
 from ..sincronizador import P_VITRINA, VITRINA_MUTACIONES, urls_galeria
 from .conexion import scopes_de
@@ -199,10 +203,87 @@ class ShowcaseCreator:
 
     def _invalidar(self, ctx: ContextoSync) -> None:
         with self._almacen.escritor(ctx.epoca_datos) as db:
-            db.execute("DELETE FROM sync_cursores WHERE clave = 'vitrina.at'")
-            db.execute("""INSERT INTO sync_cursores(clave, valor, actualizado_at) VALUES (?,'1',?)
-                          ON CONFLICT(clave) DO UPDATE SET valor=CAST(sync_cursores.valor AS INTEGER)+1,
-                          actualizado_at=excluded.actualizado_at""", (VITRINA_MUTACIONES, self._ahora()))
+            self._marcar_vitrina_pendiente(db)
+
+    def _marcar_vitrina_pendiente(self, db: sqlite3.Connection) -> None:
+        db.execute("DELETE FROM sync_cursores WHERE clave = 'vitrina.at'")
+        db.execute("""INSERT INTO sync_cursores(clave, valor, actualizado_at) VALUES (?,'1',?)
+                      ON CONFLICT(clave) DO UPDATE SET valor=CAST(sync_cursores.valor AS INTEGER)+1,
+                      actualizado_at=excluded.actualizado_at""", (VITRINA_MUTACIONES, self._ahora()))
+
+    def estado_agenda(self) -> Json:
+        cuenta = self._boveda.leer().get('open_id')
+        with self._almacen.lector() as db:
+            return {'activa': agenda_vitrina.activa(db, cuenta)}
+
+    def planificar_vitrina(self) -> Json:
+        """El lote entero procede de una sola conexión y se escribe al recibir la última página."""
+        ctx = self._contexto(False)
+        sql_version = 'SELECT valor FROM sync_cursores WHERE clave=?'
+        with self._almacen.lector() as db:
+            fila = db.execute(sql_version, (VITRINA_MUTACIONES,)).fetchone()
+            version = fila[0] if fila else None
+        productos = {}
+        fichas = {}
+        vistos = set()
+        query = {'page_size': '20', 'origin': 'SHOWCASE'}
+        total = None
+        incompleta = 'TikTok no confirmó la vitrina completa. Vuelve a actualizar la agenda.'
+        while True:
+            dato = self._llamar('GET', P_VITRINA, ctx, query=query)
+            anunciado = dato.get('total_count')
+            if anunciado is not None:
+                if type(anunciado) is not int or anunciado < 0 or (total is not None and total != anunciado):
+                    raise ErrorDominio('tiktok_no_disponible', incompleta, http=503)
+                total = anunciado
+            pagina = dato.get('products', [] if total == 0 else None)
+            if not isinstance(pagina, list):
+                raise ErrorDominio('tiktok_no_disponible', incompleta, http=503)
+            for item in pagina:
+                pid = _objeto(item).get('id')
+                if not ref_valido('p', pid) or pid in productos:
+                    raise ErrorDominio('tiktok_no_disponible', incompleta, http=503)
+                titulo = _texto(item.get('title'), 200)
+                tienda = _texto(_objeto(item.get('shop')).get('name'), 160)
+                clave_tienda = norm_tienda(tienda)
+                productos[pid] = (titulo, clave_tienda)
+                galeria = urls_galeria(item.get('main_images'), _objeto(item.get('addition')).get('customized_main_images'))
+                fichas[pid] = (pid, titulo, tienda, clave_tienda, galeria[0] if galeria else None,
+                               json.dumps(galeria) if galeria else None, _texto(item.get('detail_link'), 2048))
+            token = dato.get('next_page_token')
+            if token is None or token == '':
+                if total is not None and len(productos) != total:
+                    raise ErrorDominio('tiktok_no_disponible', incompleta, http=503)
+                break
+            if not pagina or not _cursor(token) or token in vistos:
+                raise ErrorDominio('tiktok_no_disponible', incompleta, http=503)
+            vistos.add(token)
+            query = {**query, 'page_token': token}
+        self._vigente(ctx)
+        with self._almacen.escritor(ctx.epoca_datos) as db:
+            fila = db.execute(sql_version, (VITRINA_MUTACIONES,)).fetchone()
+            if (fila[0] if fila else None) != version:
+                raise ErrorDominio('conflicto', 'La vitrina cambió. Vuelve a actualizar la agenda.', http=409)
+            primera = not agenda_vitrina.activa(db, ctx.open_id)
+            resultado = agenda_vitrina.reconciliar(db, productos, ctx.open_id, self._ahora(), activar=True)
+            assert resultado is not None
+            if resultado['creados'] or resultado['agendados']:
+                self._almacen.subir_local_rev(db)
+            guardados = {fila[0] for fila in db.execute('SELECT product_id FROM vitrina')}
+            faltan = productos.keys() - guardados
+            if faltan:
+                ahora = self._ahora()
+                db.executemany('''INSERT INTO vitrina(product_id,titulo,tienda_nombre,tienda_key,imagen_url,
+                               galeria_json,enlace,actualizado_at) VALUES(?,?,?,?,?,?,?,?)''',
+                               ((*fichas[pid], ahora) for pid in sorted(faltan)))
+                self._almacen.marcar_data_version(db)
+            if primera or guardados != productos.keys():
+                self._marcar_vitrina_pendiente(db)
+            resultado['requiere_sincronizacion'] = bool(productos or guardados) and not db.execute(
+                "SELECT 1 FROM sync_cursores WHERE clave='vitrina.at'").fetchone()
+        if faltan:
+            self._almacen.confirmar_data_version()
+        return resultado
 
     def cambiar(self, accion: str, body: Json) -> Json:
         if accion not in _OPERACIONES:
