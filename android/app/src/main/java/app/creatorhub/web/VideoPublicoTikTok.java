@@ -22,7 +22,9 @@ public final class VideoPublicoTikTok {
     }
 
     public static String publicacion(String id, String enlace) {
-        if (url(id) == null) return null;
+        String reproductor = url(id);
+        if (reproductor == null) return null;
+        if (reproductor.equals(enlace)) return reproductor;
         if (enlace != null && enlace.length() <= 2048) {
             try {
                 URI uri = URI.create(enlace);

@@ -3,6 +3,8 @@ import { Pantalla } from '@/app';
 import { Boton, CampoTexto, EncabezadoPantalla, EstadoVacio } from '@/componentes';
 import { ErrorHub } from '@/datos';
 import { obtenerTransporte } from '../../datos/transporte';
+import { esNube } from '../../nube/entorno';
+import { BuscarVideosPorId, esIdProducto } from './VideosCreadores';
 import css from './marketplace.module.css';
 
 interface ProductoMarketplace {
@@ -112,6 +114,7 @@ export function Marketplace(p: { puedeBuscar: boolean; alVolver: () => void; alA
       <section className={css.pantalla}>
         <EncabezadoPantalla titulo="Explorar TikTok Shop" contexto="Busca productos de colaboración abierta."
           acciones={<Boton variante="secundario" alPulsar={p.alVolver}>Volver a Productos</Boton>} />
+        {esNube() && <BuscarVideosPorId />}
         {p.puedeBuscar ? (
           <>
             <form onSubmit={buscar} className={css.formulario}>
@@ -140,7 +143,9 @@ export function Marketplace(p: { puedeBuscar: boolean; alVolver: () => void; alA
                 {productos.map((x) => (
                   <li key={x.product_id} className={css.fila}>
                     <div className={css.cuerpo}>
-                      <h2>{x.titulo ?? `Producto ${x.product_id}`}</h2>
+                      <h2>{esNube() && esIdProducto(x.product_id)
+                        ? <a href={'#/productos/' + x.product_id + '?vista=videos-creadores'}>{x.titulo ?? `Producto ${x.product_id}`}</a>
+                        : x.titulo ?? `Producto ${x.product_id}`}</h2>
                       {x.tienda ? <p>{x.tienda}</p> : null}
                       <p>{[precio(x), x.comision_porcentaje == null ? '' : `${porcentaje.format(x.comision_porcentaje)} % de comisión`,
                         x.unidades_vendidas == null ? '' : `${porcentaje.format(x.unidades_vendidas)} vendidos`].filter(Boolean).join(' · ')}</p>

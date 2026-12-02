@@ -1,0 +1,36 @@
+.carrusel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(8.6rem, 29%, 12rem);
+  gap: var(--space-3);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  margin: 0;
+  padding: var(--space-1);
+}
+.carrusel li { min-width: 0; scroll-snap-align: start; }
+.tarjeta {
+  width: 100%; display: grid; gap: var(--space-1); text-align: start; cursor: pointer;
+  background: transparent; color: var(--text-1); border: 0; padding: 0; font: inherit;
+}
+.tarjeta:focus-visible { outline: 2px solid var(--cutgc-focus); outline-offset: 2px; }
+.portada {
+  display: grid; position: relative; place-items: center; aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: var(--cutgc-radius-panel); background: var(--cutgc-chrome-soft); color: var(--cutgc-on-chrome);
+}
+.portada img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.play {
+  display: grid; position: relative; place-items: center; padding: var(--space-2);
+  border-radius: 50%; background: var(--cutgc-chrome); color: var(--cutgc-on-chrome);
+}
+.tarjeta strong, .descripcion { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.tarjeta strong { -webkit-line-clamp: 1; font-size: var(--text-caption-size); }
+.descripcion { -webkit-line-clamp: 2; font-size: var(--text-caption-size); color: var(--text-2); }
+.vistas { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-2); font-size: var(--text-caption-size); }
+.acciones { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.mensaje { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.subtitulo { margin: 0; color: var(--text-1); font-size: var(--text-body-size, 1rem); }
+.busqueda > summary { cursor: pointer; width: fit-content; padding-block: var(--space-2); color: var(--text-2); }
+.busqueda form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); padding-block: var(--space-2); }

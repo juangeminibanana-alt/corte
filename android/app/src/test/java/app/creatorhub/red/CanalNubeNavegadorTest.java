@@ -130,6 +130,39 @@ public final class CanalNubeNavegadorTest {
 
     private CanalNube abrir() { return new CanalNube(boveda, () -> {}, servidor, ahora::get); }
 
+    @Test public void videosPorProductoYPortadaExigenGetYElAlcanceVigenteSinCopia() throws Exception {
+        String scope = "e".repeat(64);
+        String llave = SeguridadNube.claveDelOrigen("corte.nube.dispositivo.v1");
+        boveda.guardar(llave, objeto("token", servidor.token, "expires_at", ahora.get() + 3600, "cache_scope", scope).toString());
+        AtomicInteger lecturas = new AtomicInteger();
+        String base = "/lan/v1/api/productos/501/videos-creadores";
+        CanalNube canal = new CanalNube(boveda, () -> {}, (p, token) -> {
+            assertEquals(servidor.token, token);
+            assertEquals(scope, p.cabeceras.get("X-Corte-Cache-Scope"));
+            assertEquals("GET", p.metodo);
+            assertTrue(p.ruta.endsWith("?pagina=2"));
+            lecturas.incrementAndGet();
+            return new ClienteHub.Respuesta(200, "application/json", new byte[]{1, 2, 3}, Collections.emptyMap());
+        }, ahora::get);
+        for (String ruta : new String[]{base, base + "/302/portada"}) {
+            assertEquals(409, canal.pedir(new ClienteHub.Peticion("GET", ruta)).codigo);
+            assertEquals(409, canal.pedir(new ClienteHub.Peticion("GET", ruta).cabecera("X-Corte-Cache-Scope", "a".repeat(64))).codigo);
+            assertEquals(405, canal.pedir(new ClienteHub.Peticion("POST", ruta).cabecera("X-Corte-Cache-Scope", scope)).codigo);
+            assertEquals(422, canal.pedir(new ClienteHub.Peticion("GET", ruta + "?pagina=2&otra=1").cabecera("X-Corte-Cache-Scope", scope)).codigo);
+            assertArrayEquals(new byte[]{1, 2, 3}, canal.pedir(new ClienteHub.Peticion("GET", ruta + "?pagina=2")
+                    .cabecera("X-Corte-Cache-Scope", scope)).cuerpo);
+        }
+        assertEquals(2, lecturas.get());
+        CanalNube sinRed = new CanalNube(boveda, () -> {}, (p, token) -> { throw new IOException("Sin red"); }, ahora::get);
+        assertThrows(IOException.class, () -> sinRed.pedir(new ClienteHub.Peticion("GET", base).cabecera("X-Corte-Cache-Scope", scope)));
+        CanalNube caducada = new CanalNube(boveda, () -> {}, (p, token) -> {
+            ahora.addAndGet(3601);
+            return new ClienteHub.Respuesta(200, "image/jpeg", new byte[]{7}, Collections.emptyMap());
+        }, ahora::get);
+        assertEquals(409, caducada.pedir(new ClienteHub.Peticion("GET", base + "/302/portada?pagina=1")
+                .cabecera("X-Corte-Cache-Scope", scope)).codigo);
+    }
+
     private boolean sondear(CanalNube canal) {
         ahora.addAndGet(3);
         return canal.sondearNavegador();

@@ -25,6 +25,7 @@ import { abrirExterno, copiarTexto } from '@/plataforma';
 import { esNube } from '../../nube/entorno';
 import { EvidenciaProducto } from './EvidenciaProducto';
 import { PublicacionVendedor } from './PublicacionVendedor';
+import { esIdProducto, VideosCreadores } from './VideosCreadores';
 import { CargaDetalle, ErrorVista } from './Estados';
 import {
   BloqueMuestraExtendida, ChipsVitrina, GaleriaProducto, Seccion, SeccionComision, SeccionOrigen, SeccionParecidos,
@@ -323,6 +324,7 @@ function Contenido(p: { d: C.ProductoDetalleResponse; compacta: boolean; ancho: 
           <IdProducto id={d.product_id} />
         </div>
       </div>
+      {esNube() && <VideosCreadores id={d.product_id} />}
       {esNube() && <PublicacionVendedor key={d.product_id} id={d.product_id} />}
       {conComision || conPrecio ? (
         <div className={cx(css.dosTarjetas)} data-solo={conComision && conPrecio ? undefined : ''}>
@@ -354,13 +356,14 @@ const TITULO_CELULAR = 20;
 const TITULO_VENTANA = 36;
 
 export function PantallaProducto(): ReactElement {
-  const { params } = useRuta();
+  const { params, consulta: parametros } = useRuta();
   const id = params['id'] ?? '';
-  const consulta = useConsulta('producto', { id }, { activa: id !== '' });
+  const soloVideos = esNube() && esIdProducto(id) && parametros.get('vista') === 'videos-creadores';
+  const consulta = useConsulta('producto', { id }, { activa: id !== '' && !soloVideos });
   const ancho = useClaseAncho();
   const android = usePlataforma() === 'android';
   const compacta = ancho === 'compacta';
-  const d = consulta.datos;
+  const d = consulta.datos?.product_id === id ? consulta.datos : undefined;
   const vista = d ? vistaDetalle(d) : null;
   const nombre = vista?.nombre ?? T.titulo;
   const titulo = !vista ? nombre
@@ -371,6 +374,12 @@ export function PantallaProducto(): ReactElement {
   const tienda = vista?.tienda ?? null;
   const contexto = vista && !compacta && titulo !== nombre ? T.contextoDetalle(nombre, tienda) : tienda ?? undefined;
 
+  if (soloVideos || (esNube() && esIdProducto(id) && !d && consulta.error?.codigo === 'no_encontrado')) {
+    return <Pantalla titulo="Videos de creadores" lista><div className={cx(css.pantalla)}>
+      <EncabezadoPantalla titulo="Producto" contexto={id} volver={{ a: '/productos', etiqueta: T.volver }} />
+      <VideosCreadores id={id} />
+    </div></Pantalla>;
+  }
   return (
     <Pantalla titulo={nombre} lista={!!d || !!consulta.error}>
       <div className={cx(css.pantalla)}>

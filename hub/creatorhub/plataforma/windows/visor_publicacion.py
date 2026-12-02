@@ -17,6 +17,8 @@ def url_publicacion(identificador: Any, url: Any, *, redireccion: bool = False) 
         return None
     if not isinstance(url, str) or len(url) > 4096 or any(ord(c) < 33 for c in url):
         return None
+    if url == f'https://www.tiktok.com/player/v1/{identificador}':
+        return url
     try:
         partes = urlsplit(url)
     except ValueError:

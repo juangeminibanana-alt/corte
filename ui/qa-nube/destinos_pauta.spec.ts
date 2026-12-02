@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { abrirPanelTikTokAds, abrirPromocionarTikTok, urlPermitida } from '../src/plataforma/sistema';
+import { abrirPanelTikTokAds, abrirPromocionarTikTok, AYUDA_AUTORIZAR_TIENDA, PERMISOS_GMV_MAX, urlPermitida } from '../src/plataforma/sistema';
 
 const panel = 'https://ads.tiktok.com/i18n/dashboard';
 const promocionar = 'https://www.tiktok.com/promote/web/main';
@@ -29,4 +29,13 @@ it('limita la nueva excepción de Ads Manager a su panel oficial', () => {
   expect(urlPermitida(promocionar)).toBe(true);
   expect(urlPermitida('https://ads.tiktok.com/')).toBe(false);
   expect(urlPermitida(panel + '?redirect=otro')).toBe(false);
+});
+
+it('permite sólo las dos páginas oficiales de ayuda de GMV Max', () => {
+  for (const url of [AYUDA_AUTORIZAR_TIENDA, PERMISOS_GMV_MAX]) {
+    expect(urlPermitida(url)).toBe(true);
+    expect(urlPermitida(url + '&redirect=otro')).toBe(false);
+    expect(urlPermitida(url.replace('https:', 'http:'))).toBe(false);
+    expect(urlPermitida(url.replace('.tiktok.com', '.tiktok.com.example'))).toBe(false);
+  }
 });

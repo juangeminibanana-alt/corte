@@ -18,6 +18,8 @@ import {
 import { columnasProductos, useControlMuestra } from '@/bloques';
 import { CargaRejilla, ErrorVista } from './Estados';
 import { Marketplace } from './Marketplace';
+import { BuscarVideosPorId } from './VideosCreadores';
+import { esNube } from '../../nube/entorno';
 import { Vitrina } from './Vitrina';
 import { useColumnasQueCaben } from './ajusteColumnas';
 import {
@@ -288,6 +290,7 @@ function ProductosPropios({ alExplorar, alVitrina }: { alExplorar?: () => void; 
             ),
           } : {})}
         />
+        {esNube() && <BuscarVideosPorId />}
         {sinNada ? null : (
         <div className={cx(css.controles, css.trasEncabezado)}>
           <div className={cx(css.filaControles)}>

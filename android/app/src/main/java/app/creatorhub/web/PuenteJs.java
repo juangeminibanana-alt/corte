@@ -259,7 +259,8 @@ public final class PuenteJs {
 
     private void solicitar(String metodo, String ruta, String cuerpo, String idPedido, String scope) {
         if (!permitido() || !idValido(idPedido)) return;
-        final boolean rutaPrivada = ruta != null && (ruta.startsWith("/api/ia/") || ruta.startsWith("/api/comunidad/"));
+        final boolean rutaPrivada = ruta != null && (ruta.startsWith("/api/ia/") || ruta.startsWith("/api/comunidad/")
+                || SeguridadNube.esRutaVideosCreadores(ruta));
         if (rutaPrivada && scope == null) {
             responder(idPedido, 409, errorJson("cuenta_cambio_sin_aplicar", "Actualiza la cuenta conectada."));
             return;
@@ -491,7 +492,9 @@ public final class PuenteJs {
 
     public static boolean urlPermitida(String url) {
         if (url == null || url.length() > 2048) return false;
-        if ("https://ads.tiktok.com/i18n/dashboard".equals(url)) return true;
+        if ("https://ads.tiktok.com/i18n/dashboard".equals(url)
+                || "https://ads.tiktok.com/resources/help/article/how-to-request-gmv-max-authorization-for-tiktok-accounts?lang=es".equals(url)
+                || "https://business-api.tiktok.com/portal/docs?id=1822001168512129".equals(url)) return true;
         URI u;
         try {
             u = new URI(url);

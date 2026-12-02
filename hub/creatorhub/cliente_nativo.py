@@ -36,6 +36,7 @@ from .plataforma.windows.carga_video import RUTA_FOTO_COMENTARIO
 MAX_RESPUESTA = 20 * 1024 * 1024
 MAX_LOTE = 224 * 1024
 IMAGEN_COMUNIDAD = re.compile(r'/api/comunidad/(?:videos/[A-Za-z0-9._~-]{1,900}/portada|imagenes/[A-Za-z0-9._~-]{1,900})')
+VIDEOS_CREADORES = re.compile(r'/api/productos/[0-9]{1,25}/videos-creadores(?:/[0-9]{1,25}/portada)?')
 _log = logging.getLogger('creatorhub.cliente_nativo')
 
 
@@ -922,6 +923,18 @@ class DespachadorNativo:
                         return r
                 return c.remoto(metodo, ruta + ('?' + consulta if consulta else ''))
             completa = ruta + ('?' + consulta if consulta else '')
+            if VIDEOS_CREADORES.fullmatch(ruta):
+                if metodo != 'GET':
+                    return error('metodo_no_permitido', 'Sólo se admite la consulta del producto.', 405)
+                if cuerpo or (consulta and not re.fullmatch(r'pagina=[1-9][0-9]*', consulta)):
+                    return error('parametros_invalidos', 'Revisa la página solicitada.', 422)
+                alcance = next((v for k, v in cabeceras.items() if k.lower() == 'x-corte-cache-scope'), None)
+                if not copia.scope or alcance != copia.scope:
+                    return error('cuenta_cambio_sin_aplicar', 'Actualiza la cuenta conectada.', 409)
+                r = c.remoto('GET', completa, scope=alcance)
+                if r.status != 401 and (c.copia is not copia or not c.token()):
+                    return error('cuenta_cambio_sin_aplicar', 'Actualiza la cuenta conectada.', 409)
+                return r
             if metodo == 'GET' and ruta.startswith('/api/tendencias/'):
                 return c.remoto(metodo, completa)
             if metodo == 'GET' and IMAGEN_COMUNIDAD.fullmatch(ruta):
