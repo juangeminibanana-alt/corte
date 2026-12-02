@@ -53,21 +53,31 @@ image=$(metadata corte-image)
   echo 'An immutable Artifact Registry image is required.' >&2; exit 1;
 }
 registry=${image%%/*}
-token_response=$(curl --fail --silent --show-error --retry 3 --max-time 15 -H 'Metadata-Flavor: Google' \
-  http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token)
-token=$(printf '%s' "$token_response" | sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
-[ -n "$token" ] || { echo 'Unable to obtain VM identity.' >&2; exit 1; }
-printf '%s' "$token" | docker --config /run/corte/docker login -u oauth2accesstoken --password-stdin "https://$registry" >/dev/null
-unset token token_response
-pulled=false
-for attempt in $(seq 1 10); do
-  if docker --config /run/corte/docker pull "$image"; then
-    pulled=true
-    break
-  fi
-  sleep 15
-done
-[ "$pulled" = true ] || { echo 'Image pull failed; check Artifact Registry IAM.' >&2; exit 1; }
+exact_image_present() {
+  docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" 2>/dev/null |
+    grep -Fx -- "$image" >/dev/null
+}
+if ! exact_image_present; then
+  logged_in=false
+  for attempt in 1 2 3 4 5 6; do
+    token_response=$(curl --fail --silent --max-time 10 -H 'Metadata-Flavor: Google' \
+      http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token) || token_response=''
+    token=$(printf '%s' "$token_response" | sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+    if [ -n "$token" ] && printf '%s' "$token" | timeout 25s docker --config /run/corte/docker login \
+      -u oauth2accesstoken --password-stdin "https://$registry" >/dev/null 2>&1; then
+      logged_in=true
+    fi
+    unset token token_response
+    [ "$logged_in" = false ] || break
+    [ "$attempt" -eq 6 ] || sleep 8
+  done
+  [ "$logged_in" = true ] || { echo 'Corte registry login unsuccessful after six attempts.' >&2; exit 1; }
+  for attempt in $(seq 1 10); do
+    if docker --config /run/corte/docker pull "$image" && exact_image_present; then break; fi
+    [ "$attempt" -eq 10 ] || sleep 15
+  done
+  exact_image_present || { echo 'Corte could not obtain the pinned registry image.' >&2; exit 1; }
+fi
 
 # The same reviewed application image supplies Python; COS needs no gcloud/Python install.
 docker --config /run/corte/docker run --rm --network host --user 0:0 --cap-drop ALL \
