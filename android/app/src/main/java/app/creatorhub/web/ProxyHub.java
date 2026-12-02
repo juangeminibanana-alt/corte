@@ -6,6 +6,7 @@ import app.creatorhub.Nucleo;
 import app.creatorhub.datos.CopiaSinConexion;
 import app.creatorhub.red.ClienteHub;
 import app.creatorhub.red.PoliticaCacheImagenes;
+import app.creatorhub.red.SeguridadNube;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -92,6 +93,8 @@ public final class ProxyHub {
         }
         if (ruta.startsWith("/img/")) return imagen(rutaQuery);
         if ("/api/snapshot".equals(ruta)) return snapshot();
+        boolean videosCreadores = SeguridadNube.esRutaVideosCreadores(ruta);
+        if (videosCreadores && !n.cliente.esNube()) return error(403, "solo_nube", "Conecta tu cuenta de CUTGC.", "hub");
         if (!n.cliente.emparejado() || !n.cliente.conectado()) return sinConexion();
         try {
             ClienteHub.Peticion peticion = new ClienteHub.Peticion("GET", "/lan/v1" + rutaQuery);
@@ -101,7 +104,7 @@ public final class ProxyHub {
                 peticion.lectura(30000);
             }
             // Un <img> no añade cabeceras. El backend vincula el ticket de la imagen a la sesión y al creador.
-            if (IMAGEN_CHAT.matcher(ruta).matches() ||
+            if (videosCreadores || IMAGEN_CHAT.matcher(ruta).matches() ||
                     (ruta.startsWith("/api/comunidad/") && !imagenComunidad)) {
                 String alcance = null;
                 for (Map.Entry<String, String> h : cabeceras.entrySet()) {

@@ -70,7 +70,9 @@ def _https_al_host(url: Any, hosts: frozenset[str] | set[str]) -> bool:
 
 def url_externa_permitida(url: Any, con_aviso_webview2: bool = False) -> bool:
     """Admite el panel exacto de Ads y los hosts de §6.4. El aviso de WebView2 es exclusivo del shell."""
-    if url == 'https://ads.tiktok.com/i18n/dashboard':
+    if url in ('https://ads.tiktok.com/i18n/dashboard',
+               'https://ads.tiktok.com/resources/help/article/how-to-request-gmv-max-authorization-for-tiktok-accounts?lang=es',
+               'https://business-api.tiktok.com/portal/docs?id=1822001168512129'):
         return True
     hosts = HOSTS_PERMITIDOS | {HOST_AVISO_WEBVIEW2} if con_aviso_webview2 else HOSTS_PERMITIDOS
     return _https_al_host(url, hosts)

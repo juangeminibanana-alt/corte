@@ -314,6 +314,8 @@ def create_app(settings: Settings | None = None, hub: Any = None, firebase: Any 
             password_owner=settings.auth_provider == 'password',
         )
         install_discovery(app, discovery_connection)
+        from cloud.videos_creadores import instalar_videos_creadores
+        instalar_videos_creadores(app, hub, discovery_connection, opaque_client_scopes)
 
     def cookie_recibida() -> str | None:
         cookie = request.cookies.get('__session')

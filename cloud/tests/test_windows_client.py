@@ -33,15 +33,24 @@ from creatorhub.plataforma.windows.actualizacion_flutter import adoptar_sesion, 
 from creatorhub.plataforma.windows.carga_video import limite_archivo
 from creatorhub.plataforma.windows import navegacion
 from creatorhub.plataforma.windows.js_api import ApiPywebview
+from creatorhub.plataforma.windows.visor_publicacion import url_publicacion
 
 
 class NavegacionPautaTests(unittest.TestCase):
+    def test_reproductor_recibido_de_tiktok_corresponde_al_video(self):
+        player = 'https://www.tiktok.com/player/v1/7654321'
+        self.assertEqual(url_publicacion('7654321', player), player)
+        self.assertIsNone(url_publicacion('7654321', player + '9'))
+        self.assertIsNone(url_publicacion('7654321', player + '?otro=1'))
+
     def test_abrir_destinos_oficiales_en_navegador_del_sistema(self):
         shell = Mock()
         api = ApiPywebview(shell)
         abrir = Mock()
         nav = navegacion.Navegacion('http://127.0.0.1:12345', abrir)
-        for url in ('https://www.tiktok.com/promote/web/main', 'https://ads.tiktok.com/i18n/dashboard'):
+        for url in ('https://www.tiktok.com/promote/web/main', 'https://ads.tiktok.com/i18n/dashboard',
+                    'https://ads.tiktok.com/resources/help/article/how-to-request-gmv-max-authorization-for-tiktok-accounts?lang=es',
+                    'https://business-api.tiktok.com/portal/docs?id=1822001168512129'):
             self.assertTrue(api.abrir_externo(url))
             shell.abrir_url.assert_called_once_with(url)
             shell.abrir_url.reset_mock()
@@ -53,6 +62,9 @@ class NavegacionPautaTests(unittest.TestCase):
             self.assertEqual(navegacion.decidir_navegacion(url, nav.origen), navegacion.ABRIR_FUERA)
 
     def test_permite_solo_la_ruta_exacta_de_ads_y_solo_fuera(self):
+        for url in ('https://business-api.tiktok.com/portal/docs?id=otro',
+                    'https://ads.tiktok.com/resources/help/article/how-to-request-gmv-max-authorization-for-tiktok-accounts?lang=es&next=otro'):
+            self.assertFalse(navegacion.url_externa_permitida(url))
         panel = 'https://ads.tiktok.com/i18n/dashboard'
         self.assertEqual(navegacion.decidir_marco(panel), navegacion.CANCELAR)
         for url in (panel + '?next=otro', panel + '#pago', panel + '/', panel.replace('dashboard', 'login'),
@@ -454,6 +466,39 @@ class WindowsClientTests(unittest.TestCase):
         self.assertEqual(despachador.despachar('GET', '/api/comunidad/comentarios/hilos',
                                                '', {}, b'', CTX_UI).status, 409)
         self.transport.pedir.assert_not_called()
+
+    def test_videos_creadores_y_portada_solo_en_linea_y_en_su_espacio(self):
+        despacho = DespachadorNativo(self.client, Mock())
+        scope = 'f' * 64
+        copia = self.client._copia_del_espacio(scope)
+        self.client.copia = copia
+        ruta = '/api/productos/501/videos-creadores'
+        cabeceras = {'X-Corte-Cache-Scope': scope}
+        for recurso in (ruta, ruta + '/302/portada'):
+            url = recurso + '?pagina=2'
+            copia.guardar(url, respuesta({'dato': 'obsoleto'}))
+            for metodo, query, headers, status in [
+                    ('GET', 'pagina=2', {}, 409), ('GET', 'pagina=2', {'X-Corte-Cache-Scope': 'b'*64}, 409),
+                    ('POST', 'pagina=2', cabeceras, 405), ('GET', 'pagina=2&destino=otro', cabeceras, 422)]:
+                self.assertEqual(despacho.despachar(metodo, recurso, query, headers, b'', CTX_UI).status, status)
+            self.transport.pedir.assert_not_called()
+            self.transport.pedir.side_effect = SinRed
+            self.assertEqual(despacho.despachar('GET', recurso, 'pagina=2', cabeceras, b'', CTX_UI).status, 503)
+            self.transport.pedir.side_effect = None
+            original = respuesta({'dato': 'vigente'})
+            self.transport.pedir.return_value = original
+            self.assertIs(despacho.despachar('GET', recurso, 'pagina=2', cabeceras, b'', CTX_UI), original)
+            self.assertEqual(self.transport.pedir.call_args.args[:3], ('GET', url, None))
+            self.assertEqual(self.transport.pedir.call_args.kwargs['scope'], scope)
+            self.assertEqual(json.loads(copia.leer(url).cuerpo), {'dato': 'obsoleto'})
+            self.transport.pedir.reset_mock()
+
+        def cambiar_espacio(*args, **kwargs):
+            self.client.copia = self.client._copia_del_espacio('b' * 64)
+            return respuesta({'dato': 'otro-espacio'})
+
+        self.transport.pedir.side_effect = cambiar_espacio
+        self.assertEqual(despacho.despachar('GET', ruta, 'pagina=2', cabeceras, b'', CTX_UI).status, 409)
 
     def test_tendencias_siempre_consulta_el_backend_y_preserva_el_filtro(self):
         despachador = DespachadorNativo(self.client, Mock())

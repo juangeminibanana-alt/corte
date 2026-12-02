@@ -381,6 +381,16 @@ public final class CanalNube {
         final String ruta;
         try { ruta = SeguridadNube.rutaRemota(p.ruta); }
         catch (IllegalArgumentException e) { throw new IOException("Ruta no permitida.", e); }
+        boolean videosCreadores = SeguridadNube.esRutaVideosCreadores(ruta);
+        String alcance = p.cabeceras.get("X-Corte-Cache-Scope");
+        if (videosCreadores) {
+            if (!"GET".equals(p.metodo)) return falloVideos(405, "metodo_no_permitido", "Sólo se admite la consulta del producto.");
+            int consulta = ruta.indexOf('?');
+            if (consulta >= 0 && !ruta.substring(consulta + 1).matches("pagina=[1-9][0-9]*"))
+                return falloVideos(422, "parametros_invalidos", "Revisa la página solicitada.");
+            if (alcance == null || !alcance.equals(alcanceGuardado()))
+                return falloVideos(409, "cuenta_cambio_sin_aplicar", "Actualiza la cuenta conectada.");
+        }
         if ("POST".equals(p.metodo) && "/api/cloud/import".equals(ruta)
                 && !p.cabeceras.containsKey("X-Corte-Expected-Creator")) {
             ClienteHub.Respuesta sesion = pedir(new ClienteHub.Peticion("GET", "/api/native/session"));
@@ -398,6 +408,8 @@ public final class CanalNube {
         synchronized (this) { if (!autenticado()) throw new ClienteHub.SinConexion("Vuelve a conectar tu cuenta de Google."); token = credencial.optString("token"); }
         try {
             ClienteHub.Respuesta r = transporte.enviar(p, token);
+            if (videosCreadores && r.codigo != 401 && !alcance.equals(alcanceGuardado()))
+                return falloVideos(409, "cuenta_cambio_sin_aplicar", "Actualiza la cuenta conectada.");
             if (r.codigo == 200 && ("/api/native/session".equals(ruta) || "/api/cloud/revision".equals(ruta))) {
                 recordarAlcance(token, r.json());
             }
@@ -413,6 +425,12 @@ public final class CanalNube {
             } else if (r.codigo < 500 && (r.codigo < 300 || r.codigo >= 400)) conectado = true;
             return r;
         } catch (IOException e) { conectado = false; throw e; }
+    }
+
+    private static ClienteHub.Respuesta falloVideos(int codigo, String error, String mensaje) {
+        String json = "{\"error\":{\"codigo\":\"" + error + "\",\"mensaje\":\"" + mensaje + "\"}}";
+        return new ClienteHub.Respuesta(codigo, "application/json", json.getBytes(StandardCharsets.UTF_8),
+                java.util.Collections.emptyMap());
     }
 
     private static ClienteHub.Respuesta enviarHttps(ClienteHub.Peticion p, String token) throws IOException {

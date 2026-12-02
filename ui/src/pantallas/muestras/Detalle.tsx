@@ -23,6 +23,8 @@ import { avisosEnviados, nombreDe, pasosAvance, pendientesDeTienda, planVivo, re
 import { rutaDetalle, rutaTienda } from './rutas';
 import { T } from './textos';
 import { FichaProductoMuestra } from './FichaProductoMuestra';
+import { VideosCreadores } from '../productos/VideosCreadores';
+import { esNube } from '../../nube/entorno';
 import { cx } from './util';
 import css from './Detalle.module.css';
 
@@ -710,6 +712,7 @@ export function CuerpoDetalle(p: CuerpoDetalleProps): ReactElement {
       </TuAvance>
       <TikTokDice m={m} />
       <ParaTuVideo m={m} />
+      {esNube() && <VideosCreadores id={m.producto.product_id} />}
       {detalle ? <TarjetaVentasProducto detalle={detalle} /> : null}
       <EstaTienda m={m} />
       {detalle ? <MensajeTienda m={m} detalle={detalle} cola={p.cola} alConflicto={p.alConflicto} /> : null}

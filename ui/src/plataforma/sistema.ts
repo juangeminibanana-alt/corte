@@ -10,6 +10,8 @@ import { apiPywebview, esOrigenDelHub, esperarPuente, hayPywebview, puenteAndroi
 
 const PROMOCIONAR = 'https://www.tiktok.com/promote/web/main';
 const ADS_MANAGER = 'https://ads.tiktok.com/i18n/dashboard';
+export const AYUDA_AUTORIZAR_TIENDA = 'https://ads.tiktok.com/resources/help/article/how-to-request-gmv-max-authorization-for-tiktok-accounts?lang=es';
+export const PERMISOS_GMV_MAX = 'https://business-api.tiktok.com/portal/docs?id=1822001168512129';
 
 /** Hosts permitidos para abrir fuera de la app (BUILD_SPEC §6.4). Solo https. */
 const HOSTS_PERMITIDOS: ReadonlySet<string> = new Set([
@@ -18,7 +20,7 @@ const HOSTS_PERMITIDOS: ReadonlySet<string> = new Set([
 ]);
 
 export function urlPermitida(url: string): boolean {
-  if (url === ADS_MANAGER) return true;
+  if (url === ADS_MANAGER || url === AYUDA_AUTORIZAR_TIENDA || url === PERMISOS_GMV_MAX) return true;
   if (url === __ORIGEN_SERVICIO__ + '/conexion/tendencias') return true;
   try {
     const u = new URL(url);

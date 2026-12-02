@@ -18,6 +18,8 @@ public final class VideoPublicoTikTokTest {
     @Test public void soloElDocumentoDelVideoActivoDeterminaElFalloDelReproductor() {
         String id = "6718335390845095173";
         String marco = VideoPublicoTikTok.url(id);
+        assertEquals(marco, VideoPublicoTikTok.publicacion(id, marco));
+        assertEquals("https://www.tiktok.com/share/video/" + id, VideoPublicoTikTok.publicacion(id, marco + "0"));
         assertTrue(VideoPublicoTikTok.esMarco(id, marco));
         assertTrue(VideoPublicoTikTok.esMarco(id, marco + "?autoplay=1"));
         for (String otro : new String[]{null, "", marco + "0", marco + "/cover.jpg",

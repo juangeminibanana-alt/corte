@@ -7,11 +7,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.regex.Pattern;
 
 /** Límites y validación del canal nativo. Sin estado ni secretos persistidos. */
 public final class SeguridadNube {
     public static final String ORIGEN = BuildConfig.ORIGEN_SERVICIO;
     public static final String HOST = URI.create(ORIGEN).getHost();
+    private static final Pattern VIDEOS_CREADORES_PRODUCTO = Pattern.compile(
+            "/api/productos/[0-9]{1,25}/videos-creadores(?:/[0-9]{1,25}/portada)?(?:\\?.*)?");
 
     /** Las claves que no incluían dominio pertenecen al servicio HTTP histórico. */
     public static String claveDelOrigen(String nombre) {
@@ -41,6 +44,10 @@ public final class SeguridadNube {
 
     public static boolean tokenValido(String token) {
         return token != null && token.matches("corte_native_v1_[A-Za-z0-9_-]{43}");
+    }
+
+    public static boolean esRutaVideosCreadores(String ruta) {
+        return ruta != null && VIDEOS_CREADORES_PRODUCTO.matcher(ruta).matches();
     }
 
     public static boolean cabeEnLote(int bytes, int cantidad, String json) {
